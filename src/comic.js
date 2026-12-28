@@ -1,0 +1,336 @@
+import { sprite } from './actors.js'
+import { enemies, distance } from './game.js'
+import { screenVector, sin, yaw } from './world.js'
+import city from '../data/casco.json' with { type: 'json' }
+import { line } from './paving.js'
+
+const ink = '#20192f',
+  yellow = '#ffdc36',
+  mint = '#27ffd9',
+  pink = '#ff285d',
+  milk = '#fff6d8'
+const tau = 2 * Math.PI
+function ring(c, x, y, r, fill, outline, width = 2) {
+  c.beginPath()
+  c.arc(x, y, r, 0, tau)
+  if (fill) {
+    c.fillStyle = fill
+    c.fill()
+  }
+  if (outline) {
+    c.strokeStyle = outline
+    c.lineWidth = width
+    c.stroke()
+  }
+}
+function title(c, text, x, y, size, color = milk) {
+  c.font = size + 'px Bangers'
+  c.textAlign = 'center'
+  c.lineWidth = size * 0.17
+  c.lineJoin = 'round'
+  c.strokeStyle = ink
+  c.strokeText(text, x, y)
+  c.fillStyle = color
+  c.fillText(text, x, y)
+}
+function burst(c, x, y, r, n, col) {
+  c.beginPath()
+  for (let j = 0; j <= 2 * n; j++) {
+    const a = (j * Math.PI) / n,
+      l = j % 2 ? r * 0.41 : r * (1.15 + 0.18 * Math.cos(j * 2.7))
+    c.lineTo(x + l * Math.cos(a), y + l * Math.sin(a))
+  }
+  c.closePath()
+  c.fillStyle = col
+  c.fill()
+  c.strokeStyle = ink
+  c.lineWidth = 1.6
+  c.stroke()
+}
+function soundWave(c, x, y, r, angle, arc, color) {
+  c.save()
+  c.translate(x, y)
+  c.scale(1, sin)
+  const [u, v] = screenVector(Math.cos(angle), Math.sin(angle))
+  const a = Math.atan2(v, u)
+  c.beginPath()
+  c.moveTo(0, 0)
+  c.arc(0, 0, r, a - arc, a + arc)
+  c.closePath()
+  c.fillStyle = color + '28'
+  c.fill()
+  for (let i = 0; i < 3; i++) {
+    c.beginPath()
+    c.arc(0, 0, r * (1 - i * 0.17), a - arc * (1 - 0.23 * i), a + arc * (1 - 0.23 * i))
+    c.strokeStyle = ink
+    c.lineWidth = 7 - i
+    c.stroke()
+    c.strokeStyle = i === 1 ? milk : color
+    c.lineWidth = 4 - i
+    c.stroke()
+  }
+  c.restore()
+}
+export function drawGame(world, g) {
+  const { w, h, ctx: c, scale: s } = world
+  const p = g.hero,
+    t = g.t
+  world.draw(p)
+  c.clearRect(0, 0, w, h)
+  const project = (a) => world.project(a)
+  const visible = (x, y) => x > -130 && x < w + 130 && y > -70 && y < h + 170
+  c.lineJoin = c.lineCap = 'round'
+  if (g.route.length) {
+    c.save()
+    c.beginPath()
+    for (const point of g.route) c.lineTo(...project(point))
+    c.setLineDash([s * 0.46, s * 0.49])
+    c.lineDashOffset = -t * s * 1.6
+    c.lineWidth = 7
+    c.strokeStyle = '#302240bb'
+    c.stroke()
+    c.lineWidth = 3.5
+    c.strokeStyle = yellow
+    c.stroke()
+    c.restore()
+  }
+  for (const a of g.sites) {
+    if (a.used) continue
+    const [x, y] = project(a)
+    if (!visible(x, y)) continue
+    c.save()
+    c.translate(x, y)
+    c.scale(1, 0.8)
+    ring(c, 0, 0, s * 2.15, '#ffec783b', yellow, 3)
+    c.restore()
+    const offset = Math.sin(t * 4) * 4
+    title(c, a.name, x, y - s * 2 + offset, Math.max(20, s * 0.82))
+    burst(c, x, y - s * 0.65 + offset, s * 0.8, 7, yellow)
+    title(c, '+', x, y - s * 0.37 + offset, s * 0.91, milk)
+  }
+  for (const d of g.drops) {
+    const [x, y] = project(d)
+    if (!visible(x, y) || world.behindRoof(d)) continue
+    c.save()
+    c.translate(x, y)
+    c.rotate(-0.43)
+    c.scale(s / 26, s / 26)
+    ring(c, 0, 0, 14, '#5fffee37')
+    c.translate(0, -5 + Math.sin((t - d.at) * 5) * 2)
+    c.fillStyle = mint
+    c.strokeStyle = ink
+    c.lineWidth = 2
+    c.fillRect(-6, -8, 12, 17)
+    c.strokeRect(-6, -8, 12, 17)
+    c.fillStyle = '#129690'
+    c.fillRect(1, -6, 4, 14)
+    c.fillStyle = 'white'
+    c.fillRect(-4, -6, 7, 3)
+    c.fillStyle = ink
+    c.fillRect(-6, 3, 12, 2)
+    c.restore()
+  }
+  const actors = []
+  for (const a of [...g.mobs, p]) {
+    const [x, y] = project(a)
+    if (!visible(x, y)) continue
+    const size = a === p ? 1.19 : enemies[a.kind].size
+    const scale = s * size
+    const hidden = a !== p && world.behindRoof(a)
+    if (hidden && distance(p, a) > 5) continue
+    actors.push({ a, x, y, scale, hidden })
+    if (hidden) continue
+    c.fillStyle = '#27163070'
+    c.beginPath()
+    c.ellipse(x, y, scale * 0.81, scale * 0.36, 0, 0, tau)
+    c.fill()
+    if (a === p) {
+      c.save()
+      c.translate(x, y)
+      c.scale(1, 0.57)
+      ring(c, 0, 0, 1.04 * s, '#feda2755', ink, 6)
+      ring(c, 0, 0, 1.04 * s, null, yellow, 3.8)
+      c.restore()
+    }
+    if (a.warning) {
+      c.save()
+      c.globalAlpha = 0.6 + 0.35 * Math.sin(t * 27)
+      soundWave(c, x, y, (a.kind === 'roto' ? 3.8 : 9) * s, a.dir, a.kind === 'roto' ? Math.PI : 0.11, pink)
+      c.restore()
+    }
+  }
+  for (const f of g.fx) {
+    const k = (t - f.at) / f.life,
+      [x, y] = project(f)
+    c.save()
+    c.globalAlpha = 1 - k * k
+    if (f.type === 'trail') ring(c, x, y - s, s * 0.6, '#ffe54377')
+    if (f.type === 'cone') soundWave(c, x, y - s * 0.95, s * f.reach * (0.2 + 0.8 * k), f.a, f.arc, yellow)
+    if (f.type === 'pulse' || f.type === 'bass')
+      soundWave(c, x, y, s * f.r * k, 0, Math.PI, f.type === 'pulse' ? mint : pink)
+    c.restore()
+  }
+  for (const { a, x, y, scale, hidden } of actors.sort((a, b) =>
+    a.a === p ? 1 : b.a === p ? -1 : a.y - b.y,
+  )) {
+    const hero = a === p
+    const img = sprite(a.kind, t + (a.offset || 0), !hero || a.moving)
+    c.save()
+    c.translate(x, y)
+    if (hidden) c.globalAlpha = 0.35
+    if (hero) {
+      c.shadowColor = '#ffed87'
+      c.shadowBlur = 6
+    }
+    const [dir] = screenVector(Math.cos(a.dir), Math.sin(a.dir))
+    if (dir < 0) c.scale(-1, 1)
+    if (hero && t < g.hurtEnd && Math.sin(t * 38) > 0) c.globalAlpha = 0.81
+    if (a.flash > t) c.filter = 'brightness(1.7)'
+    const unit = scale / 41
+    c.drawImage(img, -72 * unit, -129 * unit, 144 * unit, 132 * unit)
+    c.restore()
+    if (hero) {
+      const offset = y - 3.5 * scale + Math.sin(t * 5) * 3
+      c.beginPath()
+      c.moveTo(x - 9, offset)
+      c.lineTo(x + 9, offset)
+      c.lineTo(x, offset + 9)
+      c.closePath()
+      c.lineWidth = 4
+      c.strokeStyle = ink
+      c.stroke()
+      c.fillStyle = yellow
+      c.fill()
+    } else if (a.warning) title(c, '!', x, y - scale * 3, scale * 1.1, pink)
+    else if (a.hp < a.max) {
+      c.fillStyle = ink
+      c.fillRect(x - scale * 0.57, y - scale * 3.1, scale * 1.14, 6)
+      c.fillStyle = pink
+      c.fillRect(x - scale * 0.57 + 1, y - scale * 3.1 + 1, ((scale * 1.14 - 2) * a.hp) / a.max, 4)
+    }
+  }
+  for (const b of g.missiles) {
+    const [x, y] = project(b)
+    c.save()
+    c.translate(x, y - s)
+    c.rotate(t * 10)
+    ring(c, 0, 0, s * 0.56, '#fe235b99', '#fe235b', 2.5)
+    c.fillStyle = yellow
+    c.fillRect(-8, -11, 16, 22)
+    c.strokeStyle = ink
+    c.lineWidth = 3
+    c.strokeRect(-8, -11, 16, 22)
+    c.strokeRect(8, -6, 6, 12)
+    c.fillStyle = milk
+    c.fillRect(-9, -12, 18, 6)
+    c.restore()
+  }
+  for (const d of g.discs) {
+    const [x, y] = project(d)
+    c.save()
+    c.translate(x, y - s * 0.93)
+    ring(c, 0, 0, s * 0.65, ink, milk, 2)
+    ring(c, 0, 0, s * 0.47, null, '#5c526b')
+    ring(c, 0, 0, s * 0.27, pink)
+    ring(c, 0, 0, s * 0.09, milk)
+    c.beginPath()
+    c.arc(0, 0, s * 0.47, t * 11, t * 11 + 0.68)
+    c.strokeStyle = milk
+    c.stroke()
+    c.restore()
+  }
+  for (const f of g.fx) {
+    const k = (t - f.at) / f.life,
+      [x, y] = project(f)
+    c.save()
+    c.globalAlpha = Math.min(1, (1 - k) * 2)
+    if (f.type === 'pop' || f.type === 'hit') {
+      c.translate(x, y - s * (1.4 + k))
+      c.rotate(-0.19)
+      burst(c, 0, 0, s * (f.big ? 1.58 : 0.72) * Math.sin(Math.PI * k), 9, f.type === 'hit' ? milk : yellow)
+      if (f.big) title(c, '¡PAM!', 0, 9, s * 1.56, pink)
+    }
+    if (f.text)
+      title(c, f.text, x, y - s * (2.94 + 2 * k), Math.max(24, s), f.type === 'damage' ? pink : mint)
+    c.restore()
+  }
+  if (t < g.flashEnd) {
+    const grad = c.createRadialGradient(w / 2, h / 2, h * 0.2, w / 2, h / 2, Math.max(w, h) * 0.6)
+    grad.addColorStop(0, '#ff143000')
+    grad.addColorStop(1, '#ff1430ac')
+    c.fillStyle = grad
+    c.fillRect(0, 0, w, h)
+  }
+}
+
+function paper() {
+  const sheet = document.createElement('canvas')
+  sheet.width = 1440
+  sheet.height = 1680
+  const c = sheet.getContext('2d')
+  c.scale(4, 4)
+  c.translate(1120, 420)
+  c.fillStyle = '#50455b'
+  c.fillRect(-1120, -420, 360, 420)
+  for (const { p } of city.roads) {
+    c.beginPath()
+    line(c, p, false)
+    c.strokeStyle = '#8c7781'
+    c.lineWidth = 3
+    c.stroke()
+  }
+  for (const b of city.blocks) {
+    c.beginPath()
+    line(c, b.p)
+    c.fillStyle = b.church ? yellow : '#262239'
+    c.fill()
+    c.lineWidth = 0.25
+    c.strokeStyle = '#18152a'
+    c.stroke()
+  }
+  return sheet
+}
+let chart
+export function drawMap(canvas, g, full = false) {
+  chart ??= paper()
+  const ctx = canvas.getContext('2d')
+  const s = canvas.width,
+    h = canvas.height
+  const ratio = full ? s / 360 : s / 84
+  ctx.fillStyle = ink
+  ctx.fillRect(0, 0, s, h)
+  ctx.save()
+  ctx.translate(s / 2, h / 2)
+  ctx.scale(ratio, ratio)
+  if (!full) ctx.rotate(yaw)
+  ctx.translate(full ? 940 : -g.hero.x, full ? 210 : -g.hero.z)
+  ctx.drawImage(chart, -1120, -420, 360, 420)
+  const k = full ? 3 : 1
+  if (g.route.length) {
+    ctx.save()
+    ctx.beginPath()
+    for (const a of g.route) ctx.lineTo(a.x, a.z)
+    ctx.setLineDash([2.4 * k, 1.5 * k])
+    ctx.strokeStyle = yellow
+    ctx.lineWidth = k
+    ctx.stroke()
+    ctx.restore()
+  }
+  for (const m of g.mobs) ring(ctx, m.x, m.z, 1.22 * k, pink)
+  for (const a of g.sites) {
+    ring(ctx, a.x, a.z, 2.52 * k, a.used ? '#645976' : yellow, ink, k * 0.7)
+    if (full) {
+      ctx.font = '800 12px "Barlow Condensed"'
+      ctx.textAlign = 'center'
+      ctx.lineWidth = 2.8
+      ctx.strokeStyle = ink
+      const label = g.sites.indexOf(a) + 1 + ' · ' + a.name
+      ctx.strokeText(label, a.x, a.z - 11)
+      ctx.fillStyle = a.used ? '#c2afaa' : milk
+      ctx.fillText(label, a.x, a.z - 11)
+    }
+  }
+  ring(ctx, g.hero.x, g.hero.z, 2.48 * k, mint, ink, 0.82 * k)
+  ring(ctx, g.hero.x, g.hero.z, 4.2 * k, null, milk, 0.57 * k)
+  ctx.restore()
+}
