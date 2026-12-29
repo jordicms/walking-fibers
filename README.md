@@ -34,19 +34,20 @@ En el móvil, **Modo ligero** viene activado en pantallas táctiles. Puedes camb
 
 ## Estéticas
 
-El mismo juego se puede ver de trece maneras. Se eligen con el botón **Estética** de la portada o de **Pausa**, también a mitad de partida, y el navegador recuerda la última. Se puede enlazar cada una añadiendo su nombre a la dirección, como en `#averno`.
+El mismo juego se puede ver de catorce maneras. Se eligen con el botón **Estética** de la portada o de **Pausa**, también a mitad de partida, y el navegador recuerda la última. Se puede enlazar cada una añadiendo su nombre a la dirección, como en `#averno`.
 
-|                                                                                                         |                                                                                                             |                                                                                                     |
-| ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| ![La plaza del Campanar en la estética Cómic](docs/looks/comic.jpg)<br>**Cómic** · `#comic`             | ![La plaza del Campanar en la estética Maqueta](docs/looks/maqueta.jpg)<br>**Maqueta** · `#maqueta`         | ![La plaza del Campanar en la estética 16 bits](docs/looks/pixel.jpg)<br>**16 bits** · `#pixel`     |
-| ![La plaza del Campanar en la estética Óleo](docs/looks/oleo.jpg)<br>**Óleo** · `#oleo`                 | ![La plaza del Campanar en la estética Trencadís](docs/looks/trencadis.jpg)<br>**Trencadís** · `#trencadis` | ![La plaza del Campanar en la estética Lana](docs/looks/lana.jpg)<br>**Lana** · `#lana`             |
-| ![La plaza del Campanar en la estética Averno](docs/looks/averno.jpg)<br>**Averno** · `#averno`         | ![La plaza del Campanar en la estética Aventura](docs/looks/aventura.jpg)<br>**Aventura** · `#aventura`     | ![La plaza del Campanar en la estética Ciberpunk](docs/looks/ciber.jpg)<br>**Ciberpunk** · `#ciber` |
-| ![La plaza del Campanar en la estética Inframundo](docs/looks/olimpo.jpg)<br>**Inframundo** · `#olimpo` | ![La plaza del Campanar en la estética Viñeta](docs/looks/tinta.jpg)<br>**Viñeta** · `#tinta`               | ![La plaza del Campanar en la estética Deriva](docs/looks/deriva.jpg)<br>**Deriva** · `#deriva`     |
-| ![La plaza del Campanar en la estética Neón](docs/looks/neon.jpg)<br>**Neón** · `#neon`                 |                                                                                                             |                                                                                                     |
+|                                                                                                           |                                                                                                         |                                                                                                             |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| ![La plaza del Campanar en la estética Cómic](docs/looks/comic.jpg)<br>**Cómic** · `#comic`               | ![La plaza del Campanar en la estética Maqueta](docs/looks/maqueta.jpg)<br>**Maqueta** · `#maqueta`     | ![La plaza del Campanar en la estética 16 bits](docs/looks/pixel.jpg)<br>**16 bits** · `#pixel`             |
+| ![La plaza del Campanar en la estética 16 bits HD](docs/looks/moderno.jpg)<br>**16 bits HD** · `#moderno` | ![La plaza del Campanar en la estética Óleo](docs/looks/oleo.jpg)<br>**Óleo** · `#oleo`                 | ![La plaza del Campanar en la estética Trencadís](docs/looks/trencadis.jpg)<br>**Trencadís** · `#trencadis` |
+| ![La plaza del Campanar en la estética Lana](docs/looks/lana.jpg)<br>**Lana** · `#lana`                   | ![La plaza del Campanar en la estética Averno](docs/looks/averno.jpg)<br>**Averno** · `#averno`         | ![La plaza del Campanar en la estética Aventura](docs/looks/aventura.jpg)<br>**Aventura** · `#aventura`     |
+| ![La plaza del Campanar en la estética Ciberpunk](docs/looks/ciber.jpg)<br>**Ciberpunk** · `#ciber`       | ![La plaza del Campanar en la estética Inframundo](docs/looks/olimpo.jpg)<br>**Inframundo** · `#olimpo` | ![La plaza del Campanar en la estética Viñeta](docs/looks/tinta.jpg)<br>**Viñeta** · `#tinta`               |
+| ![La plaza del Campanar en la estética Deriva](docs/looks/deriva.jpg)<br>**Deriva** · `#deriva`           | ![La plaza del Campanar en la estética Neón](docs/looks/neon.jpg)<br>**Neón** · `#neon`                 |                                                                                                             |
 
 - **Cómic** es la original.
 - **Maqueta** es un Benicàssim en miniatura, a pleno sol, con muñecos 3D.
 - **16 bits** pasa la ciudad a una paleta de 54 colores, de noche y con farolas.
+- **16 bits HD** es la que sale por defecto. Usa los mismos dibujos y añade lo que la consola no podía hacer: personajes iluminados píxel a píxel, sombras de cada farola, charcos con reflejos, niebla, nubes, palmeras que se mecen, zombis que se deshacen en sus propios píxeles y ondas que deforman la imagen. Ningún efecto es más fino que un píxel del dibujo. Si el sistema pide menos movimiento, no hay sacudidas ni ondas.
 - **Óleo**, **Trencadís** y **Lana** rehacen la maqueta con pinceladas, azulejo roto y punto de media.
 - **Averno** es fantasía oscura: luna, antorchas, lápidas y una esfera de vida.
 - **Aventura** es fantasía clásica de mesa, con piedra, sol bajo e interfaz de pergamino.
@@ -58,7 +59,7 @@ El mismo juego se puede ver de trece maneras. Se eligen con el botón **Estétic
 
 Si el equipo no llega a 35 imágenes por segundo, las estéticas 3D bajan la calidad solas.
 
-[src/look.js](src/look.js) define qué decide una estética: los colores de los materiales, la inclinación de la cámara, el dibujo de los personajes y los efectos. Las nuevas están en [src/maqueta](src/maqueta), [src/pixel](src/pixel), [src/materia](src/materia) y [src/cine](src/cine). Las tres de `materia` parten de la maqueta. Las cinco de `cine` comparten motor de luces y personajes con esqueleto. **Deriva** y **Neón** están en [src/pixel/variantes.js](src/pixel/variantes.js). `node scripts/miniaturas.mjs` rehace las imágenes de la galería. Las piezas se colocan en metros sobre el plano de la imagen, así que se quedan pegadas a la calle al correr. Los personajes, los rótulos y las señales de peligro usan piezas más finas para que se lean. Las reglas del juego no dependen de ella.
+[src/look.js](src/look.js) define qué decide una estética: los colores de los materiales, la inclinación de la cámara, el dibujo de los personajes y los efectos. Las nuevas están en [src/maqueta](src/maqueta), [src/pixel](src/pixel), [src/materia](src/materia) y [src/cine](src/cine). Las tres de `materia` parten de la maqueta. Las cinco de `cine` comparten motor de luces y personajes con esqueleto. **16 bits HD** está en [src/pixel/moderno.js](src/pixel/moderno.js). **Deriva** y **Neón** están en [src/pixel/variantes.js](src/pixel/variantes.js). `node scripts/miniaturas.mjs` rehace las imágenes de la galería. Las piezas se colocan en metros sobre el plano de la imagen, así que se quedan pegadas a la calle al correr. Los personajes, los rótulos y las señales de peligro usan piezas más finas para que se lean. Las reglas del juego no dependen de ella.
 
 ## Jugar en local
 
@@ -127,7 +128,7 @@ Cada actualización de `main` ejecuta [el flujo de publicación](.github/workflo
 
 ## Pruebas
 
-`npm test` comprueba la presentación de la peña, el paso de la escena al combate, la geometría, los recorridos, las colisiones, las mejoras, el impulso y el rescate completo con las nueve armas, además del modo Supervivencia. `npm run check` añade la compilación y pruebas de navegador en escritorio y móvil emulado, incluida la carga del HTML sin red. Las repite con las trece estéticas. Para probar solo algunas, usa `node scripts/browser.mjs maqueta averno`. Usa Chrome o Chromium. Si hace falta, indica el ejecutable con `CHROME_PATH`.
+`npm test` comprueba la presentación de la peña, el paso de la escena al combate, la geometría, los recorridos, las colisiones, las mejoras, el impulso y el rescate completo con las nueve armas, además del modo Supervivencia. `npm run check` añade la compilación y pruebas de navegador en escritorio y móvil emulado, incluida la carga del HTML sin red. Las repite con las catorce estéticas. Para probar solo algunas, usa `node scripts/browser.mjs maqueta averno`. Usa Chrome o Chromium. Si hace falta, indica el ejecutable con `CHROME_PATH`.
 
 ## Créditos
 

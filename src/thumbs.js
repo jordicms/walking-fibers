@@ -2,6 +2,7 @@
 import comic from '../art/looks/comic.jpg'
 import maqueta from '../art/looks/maqueta.jpg'
 import pixel from '../art/looks/pixel.jpg'
+import moderno from '../art/looks/moderno.jpg'
 import oleo from '../art/looks/oleo.jpg'
 import trencadis from '../art/looks/trencadis.jpg'
 import lana from '../art/looks/lana.jpg'
@@ -16,6 +17,7 @@ export const thumbs = {
   comic,
   maqueta,
   pixel,
+  moderno,
   oleo,
   trencadis,
   lana,

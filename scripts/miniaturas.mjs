@@ -11,9 +11,8 @@ const executablePath = [
   '/usr/bin/google-chrome',
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
 ].find((s) => s && existsSync(s))
-const all = 'comic maqueta pixel oleo trencadis lana averno aventura ciber olimpo tinta deriva neon'.split(
-  ' ',
-)
+const all =
+  'comic maqueta pixel moderno oleo trencadis lana averno aventura ciber olimpo tinta deriva neon'.split(' ')
 const looks = process.argv.length > 2 ? process.argv.slice(2) : all
 await mkdir('art/looks', { recursive: true })
 const browser = await chromium.launch({ executablePath, args: ['--enable-unsafe-swiftshader'] })

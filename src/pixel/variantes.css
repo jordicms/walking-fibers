@@ -3,7 +3,7 @@
 @import '@fontsource/press-start-2p/latin-400.css';
 
 /* Both draw their figures on the graphics card: the canvas on top only holds them on the way there. */
-:is([data-look='deriva'], [data-look='neon']) #overlay {
+:is([data-look='deriva'], [data-look='neon'], [data-look='moderno']) #overlay {
   opacity: 0;
 }
 html[data-look='deriva'] {

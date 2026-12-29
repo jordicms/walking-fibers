@@ -279,7 +279,9 @@ export function tree(x, z, r, isPalm) {
       blob.dispose()
     }
   }
-  return b.mesh()
+  const mesh = b.mesh()
+  if (look.leaves) mesh.material = look.leaves
+  return mesh
 }
 
 export function plazaFurniture() {

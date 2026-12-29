@@ -546,7 +546,7 @@ function shade(hex, level) {
   }
   return shades.get(key)
 }
-const hot = new Set(['#fff0a8', '#ff3b4e'])
+export const hot = new Set(['#fff0a8', '#ff3b4e'])
 function dim(c, level, eyes) {
   const out = document.createElement('canvas')
   out.width = c.width
@@ -596,6 +596,7 @@ export function twice(c) {
   doubled.set(c, out)
   return out
 }
+export const undead = (kind) => kind in horde
 const cache = new Map()
 export function pixelSprite(kind, frame = 0, level = 0, pose = '') {
   if (look.flat) level = 0

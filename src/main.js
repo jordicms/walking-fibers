@@ -16,6 +16,7 @@ import { sprite } from './actors.js'
 import { look, looks, setLook } from './look.js'
 import { maqueta } from './maqueta/look.js'
 import { pixel } from './pixel/look.js'
+import { moderno } from './pixel/moderno.js'
 import { oleo } from './materia/oleo.js'
 import { trencadis } from './materia/trencadis.js'
 import { lana } from './materia/lana.js'
@@ -34,6 +35,7 @@ import { seeded } from './paving.js'
 Object.assign(looks, {
   maqueta,
   pixel,
+  moderno,
   oleo,
   trencadis,
   lana,
@@ -75,7 +77,7 @@ const stats = {
   total: 0,
   best: 0,
   audio: true,
-  look: 'maqueta',
+  look: 'moderno',
   light: matchMedia('(pointer:coarse)').matches,
 }
 try {

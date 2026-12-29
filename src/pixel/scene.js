@@ -2,7 +2,7 @@ import { corb, rescue, stage, onPlaza, campanar } from '../locations.js'
 import { enemies, distance } from '../game.js'
 import { ids } from '../crew.js'
 import { screenVector, sin } from '../world.js'
-import { pixelSprite, twice, item, W, H, footX, footY } from './sprites.js'
+import { pixelSprite, twice, item, undead, W, H, footX, footY } from './sprites.js'
 import { lightAt } from './lights.js'
 import { look } from '../look.js'
 
@@ -20,7 +20,9 @@ const warm = [1, 0.72, 0.42],
   hot = [1, 0.16, 0.2]
 
 // Everything below is measured in art pixels: one unit is one block on the screen.
-let c, rig, world, ground
+// `low` is a layer under the characters, where the look has one.
+let c, low, rig, world, ground
+let casting = false
 function open(w) {
   world = w
   rig = w.rig
@@ -29,6 +31,8 @@ function open(w) {
   c.globalAlpha = 1
   c.imageSmoothingEnabled = false
   c.clearRect(0, 0, rig.cols, rig.rows)
+  low = rig.floor ?? c
+  rig.wipe?.()
   ground = w.stop ? Math.sin(w.stop.tilt) : sin
 }
 const at = (x, y, z) => rig.dot(world.place(x, y, z))
@@ -43,11 +47,11 @@ function ring(tone, x, z, r, { dash = 0, thick = 1, turn = 0, y = 0 } = {}) {
     rx = r * metre(),
     ry = rx * ground
   const n = Math.ceil(rx * 7)
-  c.fillStyle = ink(tone)
+  low.fillStyle = ink(tone)
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2
     if (dash && ((a + turn) * dash) % 1 > 0.6) continue
-    c.fillRect(Math.round(cx + Math.cos(a) * rx), Math.round(cy + Math.sin(a) * ry), thick, thick)
+    low.fillRect(Math.round(cx + Math.cos(a) * rx), Math.round(cy + Math.sin(a) * ry), thick, thick)
   }
 }
 // Checkerboard fill, the transparency of the 16 bits.
@@ -55,14 +59,14 @@ function disc(tone, x, z, r, sparse = false) {
   const [cx, cy] = at(x, 0, z),
     rx = r * metre(),
     ry = rx * ground
-  c.fillStyle = ink(tone)
+  low.fillStyle = ink(tone)
   for (let y = -Math.floor(ry); y <= ry; y++) {
     const w = Math.floor(rx * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2)))
     for (let u = -w; u <= w; u++) {
       const a = cx + u,
         b = cy + y
       if (sparse ? (a + 2 * (b & 1)) & 3 : (a + b) & 1) continue
-      c.fillRect(a, b, 1, 1)
+      low.fillRect(a, b, 1, 1)
     }
   }
 }
@@ -135,6 +139,7 @@ function sign(words, x, y) {
 function put(name, x, y, z, flip = false) {
   const [u, v] = at(x, y, z)
   const s = item(name)
+  if (rig.item && casting) return rig.item(s, u, v, x, z, at(x, 0, z)[1])
   c.save()
   c.translate(u, v)
   if (flip) c.scale(-1, 1)
@@ -166,23 +171,44 @@ function actor(
   kind,
   x,
   z,
-  { y = 0, right = true, frame = 0, shade = level(x, z), pose = '', white, big = 1, hop = 0, alpha = 1 } = {},
+  {
+    y = 0,
+    right = true,
+    frame = 0,
+    shade = level(x, z),
+    pose = '',
+    white,
+    big = 1,
+    hop = 0,
+    alpha = 1,
+    hidden,
+  } = {},
 ) {
   const [u, v] = at(x, y, z)
   const boss = kind === 'boss' ? 2 : 1,
     k = boss * big
   if (u < -40 * k || u > rig.cols + 40 * k || v < -8 || v > rig.rows + 48 * k) return [u, v]
   let s = pixelSprite(kind, frame, white ? 0 : shade, pose)
-  if (white) s = flash(s)
+  if (white && !rig.actor) s = flash(s)
   // Shadow
   const rx = 9 * k
-  c.fillStyle = night
-  c.globalAlpha = 0.5 * alpha
+  low.fillStyle = night
+  low.globalAlpha = 0.5 * alpha
   if (pose !== 'back')
     for (let i = -2; i <= 2; i++) {
       const w = rx - Math.abs(i) * (i % 2 ? 2 : 2.5)
-      c.fillRect(Math.round(u - w), v + i * k, Math.round(w * 2), k)
+      low.fillRect(Math.round(u - w), v + i * k, Math.round(w * 2), k)
     }
+  low.globalAlpha = 1
+  if (rig.actor) {
+    rig.actor(s, u, v - Math.round(hop), {
+      ...{ x, y, z, right, big, white, alpha },
+      foot: v,
+      dim: hidden ? 0.4 : 1,
+      eyes: undead(kind),
+    })
+    return [u, v - Math.round(hop), s]
+  }
   c.globalAlpha = alpha < 0.5 ? 0.5 : 1
   c.save()
   c.translate(u, v - Math.round(hop))
@@ -245,9 +271,10 @@ function amp(broken) {
 function speaker(x, z, { broken, white, t = 0, live } = {}) {
   const [u, v] = at(x, 0, z)
   let s = amp(broken)
-  if (white) s = flash(s)
+  if (white && !rig.actor) s = flash(s)
   const beat = live && !broken && Math.sin(t * 20) > 0.3 ? 1 : 0
-  c.drawImage(s, u - 12, v - 36 - beat)
+  if (rig.actor) rig.actor(s, u, v - beat, { x, z, white, ax: 12, ay: 36 })
+  else c.drawImage(s, u - 12, v - 36 - beat)
   if (broken)
     for (let i = 0; i < 4; i++) {
       const k = (t * 0.7 + i / 4) % 1
@@ -258,14 +285,17 @@ function speaker(x, z, { broken, white, t = 0, live } = {}) {
 function boom(f, k) {
   const dt = k * f.life,
     n = f.big ? 22 : 11
-  if (k < 0.3) {
+  const modern = !!rig.actor
+  if (k < (modern ? 0.16 : 0.3)) {
     const [u, v] = at(f.x, 1.1, f.z),
-      r = Math.round((f.big ? 15 : 9) * (0.6 + k * 2))
+      r = Math.round((f.big ? 15 : 9) * (modern ? 0.7 : 1) * (0.6 + k * 2))
     for (let i = -r; i <= r; i++) {
       const w = Math.floor(Math.sqrt(r * r - i * i))
       px(k < 0.12 ? milk : gold, u - w, v + i, w * 2, 1)
     }
   }
+  // There it is the zombie itself that falls apart.
+  if (modern && !f.big) return
   for (let i = 0; i < n; i++) {
     const a = i * 2.4 + f.x,
       s = 2.6 + ((i * 7) % 5) * 0.8,
@@ -300,7 +330,10 @@ export function drawGame(w, g) {
       rig.light(f.x + Math.cos(f.a) * 2, 1.5, f.z + Math.sin(f.a) * 2, f.reach * 1.1, warm, 0.7 * k)
   }
   if (g.phase === 'concert') beams(t)
+  if (rig.watch) glows(g, seen)
   rig.render(t)
+  rig.watch?.(g, api)
+  c = low
 
   if (g.route.length) trail(g.route, t)
   const later = [],
@@ -346,12 +379,15 @@ export function drawGame(w, g) {
       a,
       () => {
         const shake = a.warning ? ((t * 30) & 1 ? 0.06 : -0.06) : 0
-        actor(a.kind, a.x + shake, a.z, {
-          right: right(a.dir),
+        const facing = right(a.dir)
+        const [, , s] = actor(a.kind, a.x + shake, a.z, {
+          right: facing,
+          hidden: roof,
           frame: a.warning ? 1 : walk(t + a.offset, 6),
           white: a.flash > t,
           shade: roof ? 2 : Math.min(level(a.x, a.z), d < 7 ? 1 : 2),
         })
+        rig.note?.(a, s, facing)
       },
     ])
   }
@@ -359,6 +395,7 @@ export function drawGame(w, g) {
   cast.push([
     p,
     () => {
+      if (rig.actor) for (const f of g.fx) if (f.type === 'trail') ghost(p, f, 1 - (t - f.at) / f.life)
       actor(p.look ?? 'hero', p.x, p.z, {
         right: right(p.dir),
         frame: p.moving ? walk(t, 10) : 0,
@@ -378,12 +415,16 @@ export function drawGame(w, g) {
     },
   ])
   cast.sort((a, b) => at(a[0].x, 0, a[0].z)[1] - at(b[0].x, 0, b[0].z)[1])
+  c = w.ctx
+  casting = true
   for (const [, paint] of cast) paint()
+  casting = false
 
   for (const f of g.fx) effect(f, (t - f.at) / f.life, t)
   for (const b of g.shots ?? []) shot(b, t)
   for (const b of g.missiles) put((t * 12 + b.x) & 1 ? 'mug' : 'mug2', b.x, 1.4, b.z, (t * 6) & 1)
   for (const d of g.discs) put('vinyl', d.x, 1.05, d.z, (t * 14) & 1)
+  rig.after?.(g, t)
   for (const paint of later) paint()
   for (const a of [...g.mobs, ...(g.phase === 'concert' ? g.speakers : [])]) {
     if (!(a.hp > 0 && a.hp < a.max) || !seen(a, 2) || w.behindRoof(a)) continue
@@ -411,6 +452,28 @@ export function drawGame(w, g) {
         (c.fillRect(i, y, 1, 1), c.fillRect(rig.cols - 1 - i, y, 1, 1))
     }
   }
+}
+// What the modern look needs to draw its own things on top.
+const api = { at: (...p) => at(...p), px: (...p) => px(...p) }
+// Shots, prizes and the nearest eyes light the street around them.
+function glows(g, seen) {
+  const near = (list, n) => list.filter((a) => seen(a, 2)).slice(0, n)
+  for (const b of near([...(g.shots ?? []), ...g.missiles, ...g.discs], 7))
+    rig.light(b.x, 1.3, b.z, 3.6, b.id === 'tu' ? cold : warm, 0.85)
+  for (const d of near(g.drops, 7)) rig.light(d.x, 0.6, d.z, 2.3, cold, 0.55)
+  for (const f of g.fx)
+    if (f.type === 'hit') rig.light(f.x, 1.4, f.z, 3.4, warm, 1.3 * (1 - (g.t - f.at) / f.life))
+}
+function ghost(p, f, k) {
+  const [u, v] = at(f.x, 0, f.z)
+  rig.actor(pixelSprite(p.look ?? 'hero', 1), u, v, {
+    x: f.x,
+    z: f.z,
+    right: right(p.dir),
+    alpha: 0.1 + 0.5 * k,
+    mode: 3,
+    tone: [0.05 + 0.2 * k, 0.25 + 0.45 * k, 0.35 + 0.35 * k],
+  })
 }
 const lift = ([x, y], n) => [x, y - n]
 
@@ -457,7 +520,7 @@ function effect(f, k, t) {
       }),
     )
   }
-  if (f.type === 'trail') {
+  if (f.type === 'trail' && !rig.actor) {
     const [u, v] = at(f.x, 0.25 + k * 0.4, f.z),
       r = Math.round(5 * (1 - k))
     px(milk, u - r, v - r + 1, r * 2, r * 2 - 2)
@@ -506,15 +569,12 @@ function beams(t) {
     [1, 0.2, 0.75],
     [0.2, 0.85, 1],
     [1, 0.65, 0.2],
-  ].entries())
-    rig.light(
-      stage.x - 3 + Math.sin(t * 1.3 + i * 2) * 2,
-      1.5,
-      stage.z + (i - 1) * 4 + Math.sin(t * 1.9 + i) * 1.5,
-      6,
-      tone,
-      0.85,
-    )
+  ].entries()) {
+    const x = stage.x - 3 + Math.sin(t * 1.3 + i * 2) * 2,
+      z = stage.z + (i - 1) * 4 + Math.sin(t * 1.9 + i) * 1.5
+    rig.light(x, 1.5, z, 6, tone, 0.85)
+    rig.spotlight?.([stage.x - 0.6, 5.6, stage.z + (i - 1) * 3.4], [x - 1.5, 0, z], tone)
+  }
 }
 function singer(t) {
   const x = stage.x - 0.9,
@@ -637,6 +697,7 @@ export function drawExtras(w, scene) {
       )
     }
   rig.render(t)
+  rig.night?.(t, api)
   if (scene.bite) text('¡ÑAM!', ...scene.bite, gold)
   scene.bite = null
 }
@@ -690,6 +751,7 @@ export function drawMenu(w, t, hero) {
   rig.begin(town.x, town.z, 60)
   rig.pass.uniforms.moon.value.set(wide ? 0.8 : 0.6, wide ? 0.8 : 0.83)
   rig.render(t)
+  c = low
   const { cols, rows } = rig
   const base = wide ? rows : Math.round(rows * 0.46)
   // Far crowd: silhouettes against the lit street
@@ -717,6 +779,8 @@ export function drawMenu(w, t, hero) {
   const pal = hero === 'fede' ? 'tu' : 'fede'
   px('#15132b', 0, base - 9, cols, rows - base + 9)
   for (let x = 0; x < cols; x += 2) px('#15132b', x, base - 10)
+  c = w.ctx
+  rig.night?.(t, api)
   stand(pal, u - 38, v, walk(t * 0.4, 2) & 1, true)
   stand(hero, u + 2, v + 2, walk(t * 0.4 + 1, 2) & 1, true)
   const y = Math.abs(Math.sin(t * 4)) * 22
@@ -750,6 +814,10 @@ function silhouette(s, x, y, tone, flip) {
   c.restore()
 }
 function stand(kind, x, y, frame, facing, shade = 0) {
+  if (rig.actor)
+    return rig.actor(twice(pixelSprite(kind, frame, 0)), Math.round(x), Math.round(y), {
+      ...{ x: 0, z: 0, right: facing, mode: 1, eyes: undead(kind) },
+    })
   c.save()
   c.translate(Math.round(x), Math.round(y))
   if (!facing) c.scale(-1, 1)

@@ -30,11 +30,13 @@ async function setup(options) {
 const looks =
   process.argv.length > 2
     ? process.argv.slice(2)
-    : 'comic maqueta pixel oleo trencadis lana averno aventura ciber olimpo tinta deriva neon'.split(' ')
+    : 'comic maqueta pixel moderno oleo trencadis lana averno aventura ciber olimpo tinta deriva neon'.split(
+        ' ',
+      )
 async function dress(page, look) {
   await page.click('#looksHere')
   await view(page, 'looks')
-  assert.equal(await page.locator('.gallery button').count(), 13)
+  assert.equal(await page.locator('.gallery button').count(), 14)
   await page.click('#panel [data-look-id="' + look + '"]')
   assert.equal(await page.getAttribute('html', 'data-look'), look)
   await page.click('#close')
