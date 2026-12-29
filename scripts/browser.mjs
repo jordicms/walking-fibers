@@ -24,6 +24,12 @@ async function setup(options) {
   })
   return page
 }
+// One look per run, or all of them: node scripts/browser.mjs [comic|maqueta|pixel]
+const looks = process.argv[2] ? [process.argv[2]] : ['comic', 'maqueta', 'pixel']
+async function dress(page, look) {
+  await page.click('#looksHere [data-look-id="' + look + '"]')
+  assert.equal(await page.getAttribute('html', 'data-look'), look)
+}
 async function view(page, name) {
   await page.waitForSelector('body[data-view="' + name + '"]')
 }
@@ -38,10 +44,11 @@ async function clearSquare(page) {
   assert.match(await page.textContent('#talking'), /Se han ido todos/)
   assert.equal(await page.textContent('#skipLabel'), 'Jugar ya')
 }
-try {
+async function run(look) {
   const page = await setup({ viewport: { width: 1280, height: 720 } })
   await page.goto('http://127.0.0.1:' + server.address().port + '/walking-fibers/')
   await view(page, 'menu')
+  await dress(page, look)
   await page.click('#walk')
   await view(page, 'tour')
   assert.equal(await page.textContent('#tourName'), 'Teatre Municipal')
@@ -49,6 +56,7 @@ try {
   assert.ok(page.url().endsWith('#mural'))
   await page.reload()
   await view(page, 'tour')
+  assert.equal(await page.getAttribute('html', 'data-look'), look)
   assert.match(await page.textContent('#tourName'), /mural/)
   await page.keyboard.press('ArrowLeft')
   await page.click('#previous')
@@ -88,6 +96,14 @@ try {
   await view(page, 'paused')
   await page.click('#sound')
   assert.equal(await page.getAttribute('#sound', 'aria-pressed'), 'false')
+  // Changing the look in the middle of a run keeps the run.
+  const other = look === 'pixel' ? 'maqueta' : 'pixel'
+  const clock = await page.textContent('#timer')
+  await page.click('#panel [data-look-id="' + other + '"]')
+  assert.equal(await page.getAttribute('html', 'data-look'), other)
+  await page.click('#panel [data-look-id="' + look + '"]')
+  assert.equal(await page.textContent('#timer'), clock)
+  await view(page, 'paused')
   await page.click('#resume')
   await page.waitForFunction(() => Number(document.getElementById('ko').textContent) > 0)
   await page.keyboard.press('p')
@@ -159,6 +175,7 @@ try {
   })
   await phone.setContent(await readFile('dist/index.html', 'utf8'))
   await view(phone, 'menu')
+  await dress(phone, look)
   await phone.tap('#walk')
   await view(phone, 'tour')
   await phone.tap('#next')
@@ -238,6 +255,13 @@ try {
   console.log(
     'Móvil sin red · Capítulo 1, supervivencia, Paseo 3D, giro, HTML autocontenido, joystick, movimiento hasta Bayer, mapa y rotación',
   )
+  await phone.close()
+}
+try {
+  for (const look of looks) {
+    console.log('— ' + look)
+    await run(look)
+  }
 } finally {
   await browser.close()
   server.close()

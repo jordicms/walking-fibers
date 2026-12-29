@@ -4,15 +4,21 @@ import { stage, footprint, campanar } from './locations.js'
 import { concertStage, terrace, cafe, loadSigns, monument, paintedWall, streetBuilding } from './facades.js'
 import { parkedCar } from './cars.js'
 import { church, tree, plazaFurniture } from './geometry.js'
+import { look } from './look.js'
 import { paintTile, tileSize, palms, line } from './paving.js'
 
-const defaultYaw = -0.32,
-  tilt = 0.94
+const defaultYaw = -0.32
+let tilt = 0.94
 export let yaw = defaultYaw
-export const sin = Math.sin(tilt)
+export let sin = Math.sin(tilt)
 let C = Math.cos(yaw),
   S = Math.sin(yaw)
-const cos = Math.cos(tilt)
+let cos = Math.cos(tilt)
+function setTilt(angle) {
+  tilt = angle
+  sin = Math.sin(tilt)
+  cos = Math.cos(tilt)
+}
 export function worldVector(dx, dy) {
   return [dx * C + dy * S, dy * C - dx * S]
 }
@@ -20,6 +26,7 @@ export function screenVector(dx, dz) {
   return [dx * C - dz * S, dx * S + dz * C]
 }
 
+const point = new T.Vector3()
 function entry(points, h, make, decor = false) {
   const obj = { points, h, make, decor }
   projectBounds(obj)
@@ -105,8 +112,21 @@ function cityEntries() {
 
 // Project the same city into a low orthographic camera for the walking tour.
 // Remove only foreground blocks between the camera and the selected street.
+// The menu of some looks shows a rectangular piece of the town, cut out like a model.
+function inBox({ x, z, a, u, v }, [px, pz]) {
+  const ca = Math.cos(a),
+    sa = Math.sin(a)
+  return Math.abs((px - x) * ca - (pz - z) * sa) <= u && Math.abs((px - x) * sa + (pz - z) * ca) <= v
+}
 function inView(obj, stop, w, h) {
-  const { x, z, a, front } = stop
+  const { x, z, a, front, box } = stop
+  if (box) {
+    // `open` leaves the ground in front of the camera clear of buildings.
+    const line = box.open ?? Infinity
+    return obj.points.every(
+      (p) => inBox(box, p) && (p[0] - x) * Math.sin(a) + (p[1] - z) * Math.cos(a) < line,
+    )
+  }
   const ca = Math.cos(a),
     sa = Math.sin(a)
   let left = Infinity,
@@ -131,7 +151,7 @@ function inView(obj, stop, w, h) {
 function roofScale(obj, u, v) {
   const lateral = Math.max(0, obj.left - u, u - obj.right)
   const depth = obj.top - v
-  const edge = Math.max(lateral, depth - obj.h * 0.54, -depth - 1)
+  const edge = Math.max(lateral, depth - (obj.h * 0.74 * cos) / sin, -depth - 1)
   const show = Math.min(1, Math.max(0, (edge - 0.7) / 3.2))
   return (0.84 + 0.16 * show) * (0.16 + 0.84 * show)
 }
@@ -144,6 +164,7 @@ export class World {
   entries = cityEntries()
   visitCamera = this.camera.clone()
   constructor(canvas, overlay, light = false) {
+    setTilt(look.tilt)
     this.light = light
     this.canvas = canvas
     this.overlay = overlay
@@ -151,12 +172,16 @@ export class World {
     const gl = canvas.getContext('webgl2', { alpha: false, antialias: true })
     if (gl) {
       this.renderer = new T.WebGLRenderer({ canvas, context: gl, antialias: true })
-      this.renderer.setClearColor('#b58d82')
+      this.renderer.setClearColor(look.sky)
+      // Looks with a rig light the scene and draw the actors themselves, in world space.
+      this.rig = look.rig?.(this)
       this.scene.add(plazaFurniture())
       loadSigns(() => {
         this.lastX = null
         if (this.stop) this.visit(this.stop)
       })
+      for (const { points, h, make } of look.furniture?.() ?? [])
+        this.entries.push(entry(points, h, make, true))
       for (const point of [...city.trees, ...palms]) {
         const [x, z, r] = point
         this.entries.push(
@@ -173,6 +198,19 @@ export class World {
       }
     } else this.fallback = canvas.getContext('2d')
     this.resize()
+  }
+  dispose() {
+    this.scene.traverse((o) => {
+      if (!o.isMesh) return
+      o.geometry.dispose()
+      if (o.material.map) {
+        o.material.map.dispose()
+        o.material.dispose()
+      }
+    })
+    this.rig?.dispose()
+    this.renderer?.dispose()
+    this.renderer?.forceContextLoss()
   }
   orient(angle = defaultYaw) {
     if (yaw === angle) return
@@ -192,8 +230,13 @@ export class World {
     this.overlay.width = this.w * ratio
     this.overlay.height = this.h * ratio
     this.ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+    this.canvas.style.transform = 'none'
     this.baseScale = this.scale = Math.max(this.w / 52, this.h / 32, Math.min(this.h / 25, this.w / 34))
-    if (this.renderer) {
+    if (this.rig) {
+      this.pad = 0
+      this.rig.resize(ratio)
+      this.setLens()
+    } else if (this.renderer) {
       this.pad = this.light ? Math.ceil(Math.min(this.scale * 1.6, 54)) : 0
       const w = this.w + 2 * this.pad,
         h = this.h + 2 * this.pad
@@ -208,6 +251,21 @@ export class World {
       this.canvas.height = this.h
     }
     this.lastX = null
+  }
+  // Size of the rendered area in CSS pixels. The pixel look rounds it to whole blocks.
+  get lens() {
+    return this.rig?.lens ?? [this.w, this.h]
+  }
+  setLens() {
+    const x = (this.lens[0] / 2 + this.pad) / this.scale,
+      y = (this.lens[1] / 2 + this.pad) / this.scale
+    Object.assign(this.camera, { left: -x, right: x, top: y, bottom: -y })
+    this.camera.updateProjectionMatrix()
+  }
+  // Screen position of any point, also in the low camera of the walking tour.
+  place(x, y, z) {
+    const p = point.set(x, y, z).project(this.view)
+    return [(this.w + p.x * this.lens[0]) / 2, (this.h - p.y * this.lens[1]) / 2]
   }
   project(p) {
     const [u, v] = screenVector(p.x - this.x, p.z - this.z)
@@ -234,23 +292,27 @@ export class World {
   visit(stop) {
     this.ctx.clearRect(0, 0, this.w, this.h)
     this.draw(stop, stop)
+    this.rig?.render()
   }
   draw(hero, stop = null, scaleOverride = this.baseScale) {
     // Animate the orthographic lens without reallocating the mobile render target.
     if (this.scale !== scaleOverride) {
       this.scale = scaleOverride
-      if (this.renderer) {
-        const x = (this.w / 2 + this.pad) / this.scale,
-          y = (this.h / 2 + this.pad) / this.scale
-        Object.assign(this.camera, { left: -x, right: x, top: y, bottom: -y })
-        this.camera.updateProjectionMatrix()
-      }
+      if (this.renderer) this.setLens()
       this.lastX = null
     }
     if (this.stop !== stop || stop) this.lastX = null
     this.stop = stop
+    // Entering and leaving the cut-out model of the menu.
+    const set = stop?.box ?? null
+    if (this.set !== set) {
+      this.leave?.()
+      this.leave = stop?.enter?.(this)
+      this.set = set
+    }
     this.x = hero.x
     this.z = hero.z
+    this.rig?.snap?.(stop)
     if (this.x === this.lastX && this.z === this.lastZ) return
     const [u, v] = screenVector(this.x, this.z)
     // An orthographic pan translates every static point by the same number
@@ -269,9 +331,11 @@ export class World {
         return
       }
     }
-    this.canvas.style.width = this.w + 2 * pad + 'px'
-    this.canvas.style.height = this.h + 2 * pad + 'px'
-    this.canvas.style.transform = pad ? 'translate3d(' + -pad + 'px,' + -pad + 'px,0)' : 'none'
+    if (!this.rig) {
+      this.canvas.style.width = this.w + 2 * pad + 'px'
+      this.canvas.style.height = this.h + 2 * pad + 'px'
+      this.canvas.style.transform = pad ? 'translate3d(' + -pad + 'px,' + -pad + 'px,0)' : 'none'
+    }
     this.lastX = this.x
     this.lastZ = this.z
     const camera = stop ? this.visitCamera : this.camera
@@ -284,8 +348,8 @@ export class World {
     const y = stop?.y ?? 0.74 / cos
     const span = stop && (this.w < this.h ? (stop.portrait ?? stop.width * 0.7) : stop.width)
     const scale = stop ? Math.min(this.w / span, this.h / stop.height) : this.scale
-    const w = (this.w / 2 + pad) / scale,
-      halfH = (this.h / 2 + pad) / scale
+    const w = (this.lens[0] / 2 + pad) / scale,
+      halfH = (this.lens[1] / 2 + pad) / scale
     const h = (halfH + (stop ? y * ce : 0)) / se
     if (stop) {
       Object.assign(camera, { left: -w, right: w, top: halfH, bottom: -halfH })
@@ -309,16 +373,18 @@ export class World {
       c.rotate(yaw)
       c.translate(-this.x, -this.z)
     }
-    const ex = Math.abs(ca) * w + Math.abs(sa) * h + 2,
-      ez = Math.abs(sa) * w + Math.abs(ca) * h + 2
+    const reach = set && Math.hypot(set.u, set.v)
+    const ex = reach ?? Math.abs(ca) * w + Math.abs(sa) * h + 2,
+      ez = reach ?? Math.abs(sa) * w + Math.abs(ca) * h + 2
+    const { x: midX, z: midZ } = set ?? this
     for (const tile of this.tiles.values()) {
       tile.used = false
       if (tile.mesh) tile.mesh.visible = false
     }
     const L = tileSize
-    for (let x = Math.floor((this.x - ex) / L) * L; x < this.x + ex; x += L)
-      for (let z = Math.floor((this.z - ez) / L) * L; z < this.z + ez; z += L) {
-        const res = pad ? 16 : 24
+    for (let x = Math.floor((midX - ex) / L) * L; x < midX + ex; x += L)
+      for (let z = Math.floor((midZ - ez) / L) * L; z < midZ + ez; z += L) {
+        const res = look.res ?? (pad ? 16 : 24)
         const name = (stop?.id ?? '') + res + ':' + x + ',' + z
         if (!this.tiles.has(name)) {
           const canvas = paintTile(x, z, hidden, res),
@@ -326,7 +392,8 @@ export class World {
           if (!c) {
             const map = new T.CanvasTexture(canvas)
             map.colorSpace = T.SRGBColorSpace
-            const mesh = new T.Mesh(new T.PlaneGeometry(L, L), new T.MeshBasicMaterial({ map }))
+            const mesh = new T.Mesh(new T.PlaneGeometry(L, L), look.sheet({ map }, 'ground'))
+            mesh.receiveShadow = !!look.shadows
             mesh.rotateX(-Math.PI / 2)
             mesh.position.set(x + L / 2, 0, z + L / 2)
             this.scene.add(mesh)
@@ -409,6 +476,8 @@ export class World {
     }
     camera.position.set(this.x + sa * ce * 100, y + se * 100, this.z + ca * ce * 100)
     camera.lookAt(this.x, y, this.z)
-    this.renderer.render(this.scene, camera)
+    camera.updateMatrixWorld()
+    this.view = camera
+    if (!this.rig) this.renderer.render(this.scene, camera)
   }
 }

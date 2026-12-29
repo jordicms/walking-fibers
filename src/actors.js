@@ -1,4 +1,5 @@
 import { crew } from './crew.js'
+import { look } from './look.js'
 // Original inked characters, drawn at multiple poses and cached at sprite resolution.
 // Feet at (0,0). Arm, head, stride and hair have independent animation phases.
 const ink = '#161528',
@@ -404,6 +405,7 @@ function darken(c) {
   return c === '#ee4863' ? '#ffb242' : '#192241'
 }
 export function sprite(kind, t, moving = true, cafe = false) {
+  if (look.sprite) return look.sprite(kind)
   const phase = moving ? (cafe ? (2 * Math.floor(t * 8)) % 8 : Math.floor(t * 13) % 8) : -1
   const key = kind + ':' + phase + (cafe ? ':' + cafe : '')
   if (!frames.has(key)) frames.set(key, render(kind, phase, cafe))

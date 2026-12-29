@@ -2,6 +2,7 @@ import { sprite } from './actors.js'
 import { onPlaza, cafeTables, seatGap } from './locations.js'
 import { smooth } from './plaza.js'
 import { sin } from './world.js'
+import { look } from './look.js'
 
 const ink = '#1c152d',
   cream = '#fff8e4',
@@ -243,7 +244,7 @@ export class PlazaView {
     const { world, scene } = this
     const { w, h, baseScale } = world
     const tight = w / h < 1
-    const zoom = Math.max(baseScale, Math.min(w / (tight ? 11.8 : 21.6), h / 13.7))
+    const zoom = Math.max(baseScale, Math.min(w / (tight ? 11.8 : 21.6), h / 13.7)) * (look.closeUp ?? 1)
     const pull = scene.pullback
     const scale = mix(zoom, baseScale, pull)
     const focus = scene.focus
@@ -277,9 +278,16 @@ export class PlazaView {
     const start = Math.min(x + bw - 32, Math.max(x + 32, head.x + shift * (w < h ? 3.5 * s : 31)))
     balloon.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)'
     if (scene.last) return
+    if (look.tail) {
+      const base = Math.min(x + bw - 46, Math.max(x + bw * 0.51, head.x + 2 * s))
+      if (below) look.tail(world, [base, y], [head.x + s * 0.65, head.y + s * 0.78])
+      else look.tail(world, [start, y + bh], [head.x, tip])
+      return
+    }
     c.save()
-    c.fillStyle = cream
-    c.strokeStyle = ink
+    const { fill = cream, stroke = ink } = look.balloon ?? {}
+    c.fillStyle = fill
+    c.strokeStyle = stroke
     c.lineWidth = 4
     c.beginPath()
     if (below) {
@@ -293,7 +301,7 @@ export class PlazaView {
       c.quadraticCurveTo(start + 14, y + bh + 14, start + 15, y + bh - 7)
     }
     c.fill()
-    c.stroke()
+    if (stroke) c.stroke()
     c.restore()
   }
   draw() {
@@ -303,14 +311,19 @@ export class PlazaView {
     c.clearRect(0, 0, w, h)
     c.lineCap = c.lineJoin = 'round'
     if (!world.renderer) flatTables(world)
+    world.rig?.begin()
+    const drawActor = world.rig ? look.drawPerson : person
     const actors = scene.actors().sort((a, b) => world.project(a)[1] - world.project(b)[1])
     let head
     for (const a of actors) {
-      const xy = person(world, scene, a)
+      const xy = drawActor(world, scene, a)
       if (a.active || (scene.last && a.player)) head = xy
     }
-    if (scene.since(2) < 2.6) football(world, scene)
-    flock(world, scene)
+    if (world.rig) look.drawExtras(world, scene)
+    else {
+      if (scene.since(2) < 2.6) football(world, scene)
+      flock(world, scene)
+    }
     this.speech(head)
   }
 }

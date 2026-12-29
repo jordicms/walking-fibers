@@ -1,5 +1,6 @@
 import city from '../data/casco.json' with { type: 'json' }
 import { west, east, north, south } from './navigation.js'
+import { look } from './look.js'
 export const tileSize = 32
 export const palms = [...city.plaza.palms, ...city.plaza.datileras]
 const paths = city.roads.filter((r) => !['footway', 'path', 'steps', 'pedestrian'].includes(r.kind))
@@ -23,11 +24,11 @@ export function paintTile(x, z, hidden, res = 24) {
   ctx.translate(-x, -z)
   const rand = seeded(x * 571 + z)
   function box(color, u, v, w, h) {
-    ctx.fillStyle = color
+    ctx.fillStyle = look.paint(color)
     ctx.fillRect(u, v, w, h)
   }
   function disk(color, u, v, r) {
-    ctx.fillStyle = color
+    ctx.fillStyle = look.paint(color)
     ctx.beginPath()
     ctx.arc(u, v, r, 0, Math.PI * 2)
     ctx.fill()
@@ -54,21 +55,21 @@ export function paintTile(x, z, hidden, res = 24) {
     }
   ctx.beginPath()
   line(ctx, plaza)
-  ctx.fillStyle = '#75556222'
+  ctx.fillStyle = look.paint('#75556222')
   ctx.fill()
-  ctx.strokeStyle = '#b17769'
+  ctx.strokeStyle = look.paint('#b17769')
   ctx.lineWidth = 0.38
   ctx.stroke()
-  ctx.strokeStyle = '#ffda91'
+  ctx.strokeStyle = look.paint('#ffda91')
   ctx.lineWidth = 0.12
   ctx.stroke()
   for (const p of city.parks) {
     ctx.beginPath()
     line(ctx, p)
-    ctx.fillStyle = '#759e6b'
+    ctx.fillStyle = look.paint('#759e6b')
     ctx.fill()
     ctx.lineWidth = 0.28
-    ctx.strokeStyle = '#efc384'
+    ctx.strokeStyle = look.paint('#efc384')
     ctx.stroke()
   }
   ctx.lineJoin = 'round'
@@ -78,7 +79,7 @@ export function paintTile(x, z, hidden, res = 24) {
     ctx.beginPath()
     line(ctx, p, false)
     ctx.lineWidth = 3.64
-    ctx.strokeStyle = '#716172'
+    ctx.strokeStyle = look.paint('#716172')
     ctx.stroke()
     for (let i = 1; i < p.length; i++) {
       const [a, b] = p[i - 1],
@@ -107,7 +108,7 @@ export function paintTile(x, z, hidden, res = 24) {
       ctx.beginPath()
       line(ctx, r.p, false)
       ctx.lineWidth = r.w + w
-      ctx.strokeStyle = w === 0 && r.kind === 'living_street' ? '#9d7873' : color
+      ctx.strokeStyle = look.paint(w === 0 && r.kind === 'living_street' ? '#9d7873' : color)
       ctx.stroke()
     }
   }
@@ -117,7 +118,7 @@ export function paintTile(x, z, hidden, res = 24) {
     line(ctx, r.p, false)
     ctx.setLineDash(r.w > 6 ? [2, 0.95] : [0.6, 1])
     ctx.lineWidth = 0.12
-    ctx.strokeStyle = r.w > 6 ? '#ebd4a9' : '#fbdaae66'
+    ctx.strokeStyle = look.paint(r.w > 6 ? '#ebd4a9' : '#fbdaae66')
     ctx.stroke()
     ctx.setLineDash([])
     for (let i = 1; i < r.p.length; i++) {
@@ -166,16 +167,16 @@ export function paintTile(x, z, hidden, res = 24) {
       line(ctx, (u - a) * dz - (v - b) * dx < 0 ? path.reverse() : path)
     }
   }
-  ctx.fillStyle = '#35295459'
+  ctx.fillStyle = look.paint('#35295459')
   ctx.fill()
   for (const { p } of blocks) {
     ctx.beginPath()
     line(ctx, p)
-    ctx.strokeStyle = '#43244444'
+    ctx.strokeStyle = look.paint('#43244444')
     ctx.lineWidth = 0.67
     ctx.stroke()
     ctx.lineWidth = 0.25
-    ctx.strokeStyle = '#362039'
+    ctx.strokeStyle = look.paint('#362039')
     ctx.stroke()
   }
   for (const [a, b, r] of [...city.trees, ...palms].filter(near)) {
@@ -187,7 +188,7 @@ export function paintTile(x, z, hidden, res = 24) {
     ctx.moveTo(0, 0)
     ctx.lineTo(2.5, 1.4)
     ctx.lineWidth = 0.25
-    ctx.strokeStyle = '#3c294a66'
+    ctx.strokeStyle = look.paint('#3c294a66')
     ctx.stroke()
     ctx.translate(2.5, 1.4)
     ctx.beginPath()
@@ -196,7 +197,7 @@ export function paintTile(x, z, hidden, res = 24) {
       ctx.moveTo(0, 0)
       ctx.ellipse(w * 0.44, 0, w * 0.5, palm ? 0.19 : w * 0.46, 0, 0, 6.284)
     }
-    ctx.fillStyle = '#39274258'
+    ctx.fillStyle = look.paint('#39274258')
     ctx.fill()
     ctx.restore()
     box('#825854', a - 0.7, b - 0.7, 1.4, 1.4)
@@ -224,11 +225,11 @@ export function paintTile(x, z, hidden, res = 24) {
       ctx.restore()
     } else box(i % 2 ? '#49223c28' : '#fffad429', u, v, rand() * 0.16, 0.05)
   }
-  ctx.strokeStyle = '#1a1628'
+  ctx.strokeStyle = look.paint('#1a1628')
   ctx.lineWidth = 1.1
   ctx.strokeRect(west, north, east - west, south - north)
   ctx.setLineDash([0.82, 0.82])
-  ctx.strokeStyle = '#ffcc27'
+  ctx.strokeStyle = look.paint('#ffcc27')
   ctx.lineWidth = 0.9
   ctx.strokeRect(west, north, east - west, south - north)
   return c

@@ -6,6 +6,7 @@ import city from '../data/casco.json' with { type: 'json' }
 import { west, north, east, south } from './navigation.js'
 import { stationStop } from './tour.js'
 import { line } from './paving.js'
+import { look } from './look.js'
 
 const ink = '#20192f',
   yellow = '#ffdc36',
@@ -262,6 +263,7 @@ function drawShots(world, g) {
 }
 
 export function drawGame(world, g) {
+  if (world.rig) return look.drawGame(world, g)
   const p = g.hero,
     t = g.t
   world.draw(p)
@@ -471,36 +473,64 @@ export function drawGame(world, g) {
 
 const mapWidth = east - west,
   mapHeight = south - north
-function paper() {
+const mapTones = {
+  ink,
+  yellow,
+  mint,
+  pink,
+  milk,
+  ground: '#50455b',
+  road: '#8c7781',
+  church: yellow,
+  civic: '#465875',
+  shop: '#ffc77d',
+  block: '#262239',
+  edge: '#18152a',
+  font: 'Bangers',
+}
+function paper(tones) {
   const sheet = document.createElement('canvas')
   sheet.width = mapWidth * 3
   sheet.height = mapHeight * 3
   const c = sheet.getContext('2d')
   c.scale(3, 3)
   c.translate(-west, -north)
-  c.fillStyle = '#50455b'
+  c.fillStyle = tones.ground
   c.fillRect(west, north, mapWidth, mapHeight)
   for (const { p } of city.roads) {
     c.beginPath()
     line(c, p, false)
-    c.strokeStyle = '#8c7781'
+    c.strokeStyle = tones.road
     c.lineWidth = 3
     c.stroke()
   }
   for (const b of [...city.blocks, ...city.cars, footprint]) {
     c.beginPath()
     line(c, b.p)
-    c.fillStyle = b.church ? yellow : b.civic ? '#465875' : b.style != null ? '#ffc77d' : '#262239'
+    c.fillStyle = b.church ? tones.church : b.civic ? tones.civic : b.style != null ? tones.shop : tones.block
     c.fill()
     c.lineWidth = 0.25
-    c.strokeStyle = '#18152a'
+    c.strokeStyle = tones.edge
     c.stroke()
   }
   return sheet
 }
-let chart
+let chart, charted
 export function drawMap(canvas, g, full = false) {
-  chart ??= paper()
+  const tones = look.map ?? mapTones
+  const { ink, yellow, mint, pink, milk } = tones
+  const title = (c, text, x, y, size, color) => {
+    c.font = size + 'px ' + tones.font
+    c.textAlign = 'center'
+    c.lineWidth = size * 0.2
+    c.lineJoin = 'round'
+    c.strokeStyle = ink
+    c.strokeText(text, x, y)
+    c.fillStyle = color
+    c.fillText(text, x, y)
+  }
+  if (charted !== look) chart = paper(tones)
+  charted = look
   const ctx = canvas.getContext('2d')
   const s = canvas.width,
     h = canvas.height
@@ -544,7 +574,7 @@ export function drawMap(canvas, g, full = false) {
   for (const a of g.sites) {
     ring(ctx, a.x, a.z, 2.52 * k, a.used ? '#645976' : yellow, ink, k * 0.7)
     if (full) {
-      ctx.font = '800 16px "Barlow Condensed"'
+      ctx.font = tones.label ?? '800 16px "Barlow Condensed"'
       ctx.textAlign = 'center'
       ctx.lineWidth = 2.8
       ctx.strokeStyle = ink

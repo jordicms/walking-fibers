@@ -32,6 +32,22 @@ Abre el selector de la portada para ver las armas y los retos de los nueve perso
 
 En el móvil, **Modo ligero** viene activado en pantallas táctiles. Puedes cambiarlo desde **Pausa**. El modo reduce la resolución de la ciudad y reutiliza el último dibujo de las calles durante los desplazamientos cortos.
 
+## Estéticas
+
+El mismo juego se puede ver de tres maneras. Se eligen en la portada o en **Pausa**, también a mitad de partida, y el navegador recuerda la última.
+
+| Maqueta | 16 bits |
+| --- | --- |
+| ![Persecución en El Campanar como una maqueta soleada, con muñecos y casas de cartón](docs/maqueta.jpg) | ![La misma plaza de noche en pixel art, con farolas y ventanas encendidas](docs/16bits.jpg) |
+
+- **Maqueta** es un Benicàssim en miniatura, a pleno sol. Los personajes son muñecos 3D con sombra propia. Si el equipo no llega a 35 imágenes por segundo, baja la calidad sola.
+- **16 bits** pasa la ciudad a una paleta de 54 colores, con el píxel a la vista. Es de noche: alumbran las farolas, los escaparates y las ventanas.
+- **Cómic** es la original.
+
+Se puede enlazar cada una con `#maqueta`, `#pixel` o `#comic`.
+
+[src/look.js](src/look.js) define qué decide una estética: los colores de los materiales, la inclinación de la cámara, el dibujo de los personajes y los efectos. Las nuevas están en [src/maqueta](src/maqueta) y [src/pixel](src/pixel). Las reglas del juego no dependen de ella.
+
 ## Jugar en local
 
 Con Node.js 22.12 o posterior, npm y un navegador moderno con WebGL 2, ejecuta estos comandos y abre [localhost:3000](http://localhost:3000).
@@ -90,7 +106,7 @@ El mapa viene de [Brisa · Benicàssim, revisión 429faae](https://github.com/jo
 - [data/casco.json](data/casco.json) contiene la cartografía en metros locales. [data/iglesia.bin](data/iglesia.bin) guarda el modelo de la iglesia con su campanario y cúpula. Para regenerarlos, ejecuta `npm run ciudad`. La primera vez hace una descarga parcial de la revisión fijada en `.cache/` mediante Git.
 - [src/world.js](src/world.js), [src/geometry.js](src/geometry.js) y [src/paving.js](src/paving.js) dibujan la escena ortográfica en Three.js. Se nivela el suelo y se reinterpretan las fachadas, las cubiertas, el color y los toldos. Los edificios que estorban a la cámara bajan de altura. Las terrazas, palmeras y bancos son decorativos. Sin WebGL 2 se utiliza un plano simplificado.
 - [src/facades.js](src/facades.js) coloca escaparates, marquesinas, murales y rótulos en sus fachadas. Los toldos inclinados y las proporciones de las letras están adaptados al ángulo del juego. [src/cars.js](src/cars.js) genera los vehículos. Hay 21 en plazas del aparcamiento de Bayer y 18 en posiciones elegidas junto a las aceras.
-- [src/navigation.js](src/navigation.js) usa las mismas huellas para el movimiento, las rutas y la línea de tiro. Los zombis comparten un campo de distancias local. [src/game.js](src/game.js) controla las oleadas, el combate y la progresión. Los personajes son dibujos animados en 2D sobre la ciudad 3D.
+- [src/navigation.js](src/navigation.js) usa las mismas huellas para el movimiento, las rutas y la línea de tiro. Los zombis comparten un campo de distancias local. [src/game.js](src/game.js) controla las oleadas, el combate y la progresión. En la estética de cómic, los personajes son dibujos animados en 2D sobre la ciudad 3D.
 - [src/chapter.js](src/chapter.js) controla el rescate, las armas y el combate de El Corb. [src/crew.js](src/crew.js) define las fichas y los desbloqueos. [src/story.js](src/story.js) contiene el guion. [src/plaza.js](src/plaza.js) coordina los movimientos de los vecinos y los primeros cuatro enemigos de la partida. [src/plaza-view.js](src/plaza-view.js) sitúa la cámara, los personajes y los bocadillos en la terraza.
 
 ## Publicación en GitHub Pages
@@ -99,10 +115,10 @@ Cada actualización de `main` ejecuta [el flujo de publicación](.github/workflo
 
 ## Pruebas
 
-`npm test` comprueba la presentación de la peña, el paso de la escena al combate, la geometría, los recorridos, las colisiones, las mejoras, el impulso y el rescate completo con las nueve armas, además del modo Supervivencia. `npm run check` añade la compilación y pruebas de navegador en escritorio y móvil emulado, incluida la carga del HTML sin red. Usa Chrome o Chromium. Si hace falta, indica el ejecutable con `CHROME_PATH`.
+`npm test` comprueba la presentación de la peña, el paso de la escena al combate, la geometría, los recorridos, las colisiones, las mejoras, el impulso y el rescate completo con las nueve armas, además del modo Supervivencia. `npm run check` añade la compilación y pruebas de navegador en escritorio y móvil emulado, incluida la carga del HTML sin red. Las repite con las tres estéticas. Para probar una sola, usa `node scripts/browser.mjs maqueta`. Usa Chrome o Chromium. Si hace falta, indica el ejecutable con `CHROME_PATH`.
 
 ## Créditos
 
 Ciudad, geometría, escaparates y murales de [Brisa](https://github.com/jordicms/gtaksim), de jordicms. Cartografía derivada de [© OpenStreetMap y sus colaboradores](https://www.openstreetmap.org/copyright) bajo ODbL y de la [Dirección General del Catastro, INSPIRE](https://www.catastro.hacienda.gob.es/esp/inspire.asp). Los comercios y festivales son referencias locales. Las situaciones y los personajes son ficticios.
 
-Portada, retratos y viñetas ilustrados con ImageGen. La historia y los diálogos son ficticios. La viñeta de Robe es una parodia. La música instrumental, el ambiente de la terraza, el revuelo y el efecto del megáfono se han generado con Sound y editado para el juego. La compilación incluye los avisos de licencia de Three.js, Anton, Bangers, Barlow y Barlow Condensed.
+Portada, retratos y viñetas ilustrados con ImageGen. La historia y los diálogos son ficticios. La viñeta de Robe es una parodia. La música instrumental, el ambiente de la terraza, el revuelo y el efecto del megáfono se han generado con Sound y editado para el juego. La compilación incluye los avisos de licencia de Three.js, Anton, Bangers, Barlow, Barlow Condensed, Titan One, Fredoka y Jersey.

@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 const args = { bundle: true, minify: true, write: false, target: 'es2022', legalComments: 'none' }
 const css = await build({
   ...args,
-  entryPoints: ['src/style.css'],
+  entryPoints: ['src/looks.css'],
   loader: { '.woff2': 'dataurl', '.webp': 'dataurl' },
 })
 const js = await build({
@@ -18,6 +18,10 @@ const licenses = await Promise.all(
     '@fontsource/bangers',
     '@fontsource/barlow',
     '@fontsource/barlow-condensed',
+    '@fontsource/titan-one',
+    '@fontsource/fredoka',
+    '@fontsource/jersey-10',
+    '@fontsource/jersey-15',
   ].map(async (name) => name + '\n' + (await readFile('node_modules/' + name + '/LICENSE', 'utf8'))),
 )
 const source = await readFile('index.html', 'utf8')

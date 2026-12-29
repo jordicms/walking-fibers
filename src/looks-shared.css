@@ -1,0 +1,62 @@
+/* Selector shown in the menu and in the pause panel, whatever the look. */
+.looks {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.looks button {
+  min-height: 40px;
+  padding: 0 14px;
+  color: var(--cream);
+  background: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  font-size: 17px;
+  white-space: nowrap;
+}
+.looks button[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--yellow);
+}
+.looksTitle {
+  display: block;
+  margin: 20px 0 8px;
+}
+#looksHere {
+  position: absolute;
+  top: var(--space);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+}
+@media (max-width: 900px), (max-height: 540px) {
+  #looksHere {
+    left: 12px;
+    top: 12px;
+    transform: none;
+  }
+  .looks button {
+    padding: 0 9px;
+    font-size: 14px;
+    min-height: 40px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #looksHere {
+    left: 42%;
+  }
+}
+/* These looks draw the menu and the concert with the live city. */
+html:not([data-look='comic']) :is(#menu, #story.live) {
+  background: transparent;
+}
+html:not([data-look='comic']) .cover {
+  display: none;
+}
+html:not([data-look='comic']) .portrait {
+  background-image: var(--faces);
+}
+/* The panel is 95vw wide on a phone. Keep it centred. */
+#shade {
+  padding-inline: 2.5vw;
+}

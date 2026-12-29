@@ -2,6 +2,7 @@ import * as T from 'three'
 import city from '../data/casco.json' with { type: 'json' }
 import binary from '../data/iglesia.bin'
 import { seeded } from './paving.js'
+import { look } from './look.js'
 
 const ink = '#292439',
   white = '#ffe3ac',
@@ -10,20 +11,16 @@ const ink = '#292439',
 const facades = ['#f0a462', '#ffc98d', '#ef8064', '#ffdeae', '#f5b27b', '#f2d394', '#80b9b1']
 const awnings = ['#ec4155', '#227979', '#e9942b', '#bf3451', '#256883']
 const roofs = ['#c05442', '#dc7345', '#d98257', '#a84c42', '#cd5e44']
-const flat = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide })
-const colors = new Map()
-function rgb(c) {
-  if (!colors.has(c)) colors.set(c, new T.Color(c).toArray())
-  return colors.get(c)
-}
 // All opaque faces of a building share one draw call. Three flat tones per material.
 export class Batch {
   pos = []
   col = []
+  // Set while painting a window with someone at home. Only the night look reads it.
+  lit = false
   tri(c, a, b, d, shade = 1) {
     this.pos.push(...a, ...b, ...d)
-    const [r, g, bl] = rgb(c)
-    for (let i = 0; i < 3; i++) this.col.push(r * shade, g * shade, bl * (0.35 + 0.65 * shade))
+    const tone = look.tint(c, shade, this.lit)
+    for (let i = 0; i < 3; i++) this.col.push(...tone)
   }
   quad(c, a, b, d, e, shade = 1) {
     this.tri(c, a, b, d, shade)
@@ -48,12 +45,19 @@ export class Batch {
     const geo = new T.BufferGeometry()
     geo.setAttribute('position', new T.Float32BufferAttribute(this.pos, 3))
     geo.setAttribute('color', new T.Float32BufferAttribute(this.col, 3))
-    return new T.Mesh(geo, flat)
+    return model(geo)
   }
 }
 
+function model(geo, material = look.solid) {
+  const mesh = new T.Mesh(geo, material)
+  mesh.castShadow = mesh.receiveShadow = !!look.shadows
+  return mesh
+}
+
 export function building({ p, h, holes = [], fronts, shops = [], civic, blank = [] }, id) {
-  const rand = seeded(id * 57)
+  const rand = seeded(id * 57),
+    home = seeded(id * 91 + 7)
   const batch = new Batch()
   const palette = {
     theatre: ['#eee0c6', '#c99b77'],
@@ -109,6 +113,7 @@ export function building({ p, h, holes = [], fronts, shops = [], civic, blank = 
         const a = (len * (j + 0.5)) / n,
           w = Math.min((len / n) * 0.7, 2.4)
         const fh = h / floors
+        batch.lit = home() < 0.42
         if (!fitted) {
           paint(ink, a, w + 0.22, 0, fh * 0.79, 0.04)
           paint(glass, a, w - 0.07, 0.1, fh * 0.69, 0.06)
@@ -116,6 +121,7 @@ export function building({ p, h, holes = [], fronts, shops = [], civic, blank = 
           paint(ink, a, 0.075, 0.09, fh * 0.71, 0.08)
           paint('#fbb155', a, w * 0.93, fh * 0.66, 0.12, 0.08)
         }
+        batch.lit = false
         if (shop) {
           const y = fh * 0.77
           for (let k = 0; k < 8; k++) {
@@ -137,11 +143,13 @@ export function building({ p, h, holes = [], fronts, shops = [], civic, blank = 
         for (let f = 1; f < floors; f++) {
           const y = fh * f + 0.4,
             l = w * 0.78
+          batch.lit = home() < 0.34
           paint(white, a, l + 0.27, y - 0.05, fh * 0.73, 0.024)
           paint(ink, a, l, y, fh * 0.67, 0.04)
           paint(glass, a, l * 0.81, y + 0.12, fh * 0.55, 0.06)
           paint('#7ebeba', a - l * 0.22, l * 0.32, y + 0.19, fh * 0.44, 0.07)
           paint(dark, a, 0.072, y + 0.07, fh * 0.56, 0.08)
+          batch.lit = false
           band(white, a, l + 0.24, y - 0.2, 0.19, 0.53, 0.2)
           if ((id + i) % 2 === 0) {
             band(ink, a, l + 0.17, y + 0.52, 0.075, 0.09, 0.43)
@@ -215,17 +223,18 @@ export function church() {
   geo.computeVertexNormals()
   const normal = geo.attributes.normal,
     c = geo.attributes.color
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < count && !look.shadows; i++) {
     const dot = normal.getY(i) * 0.78 - normal.getX(i) * 0.54 - normal.getZ(i) * 0.25
     const light = dot > 0.6 ? 1 : dot > 0.1 ? 0.77 : 0.43
     c.setXYZ(i, c.getX(i) * light, c.getY(i) * light, c.getZ(i) * (0.74 * light + 0.26))
   }
-  const mesh = new T.Mesh(geo, flat)
+  const mesh = model(geo, look.smooth)
   mesh.position.set(x, 0, z)
   return mesh
 }
 
 export function tree(x, z, r, isPalm) {
+  if (look.tree) return look.tree(x, z, r, isPalm)
   const b = new Batch(),
     random = seeded(Math.floor(x * z))
   const h = isPalm ? 4.7 : 3.1

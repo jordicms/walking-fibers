@@ -2,6 +2,7 @@ import * as T from 'three'
 import { cafeTables, terraceAngle, seatGap, onPlaza } from './locations.js'
 import city from '../data/casco.json' with { type: 'json' }
 import { Batch, building } from './geometry.js'
+import { look } from './look.js'
 import storefronts from '../data/comercios.webp'
 import merchants from '../data/mural.webp'
 import berries from '../data/rosa.webp'
@@ -16,7 +17,7 @@ export function loadSigns(changed) {
     const tex = loader.load(url)
     tex.colorSpace = T.SRGBColorSpace
     tex.anisotropy = 4
-    textures[name] = new T.MeshBasicMaterial({ map: tex })
+    textures[name] = look.sheet({ map: tex }, name)
   }
 }
 // A shop's local X is always to the right as seen from across the street.
@@ -62,7 +63,7 @@ function sign(group, text, pos, a, w, h, bg, fg, tilt = 0) {
   const map = new T.CanvasTexture(c)
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = 4
-  plate(group, new T.MeshBasicMaterial({ map, transparent: !bg, depthWrite: !!bg }), pos, a, w, h, tilt)
+  plate(group, look.sheet({ map, transparent: !bg, depthWrite: !!bg }, 'sign'), pos, a, w, h, tilt)
 }
 function beam(batch, frame, color, u, y, d, w, h, depth) {
   batch.box(color, ...point(frame, u, y, d), w, h, depth, Math.cos(frame[2]), -Math.sin(frame[2]))
