@@ -206,6 +206,11 @@ body[data-view='benchmark'] :is(#hud, #tools) {
     margin: 0;
     font-size: 21px;
   }
+  /* The sound and fullscreen controls already occupy the upper right corner. */
+  body[data-view='paused'] #panel .square {
+    left: -15px;
+    right: auto;
+  }
   #performancePanel[open] {
     display: grid;
     width: min(764px, calc(100vw - 56px));
