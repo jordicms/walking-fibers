@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { Color } from 'three'
+import { frontages, parking } from './frontages.mjs'
 
 const revision = '429faae83169a67a05279f318bc8259c7a07622b'
 const origin = 'https://github.com/jordicms/gtaksim.git'
@@ -26,18 +27,18 @@ const source = (name) => import('../' + root + '/src/' + name + '.js')
 const { cityBlocks } = await source('cityBlocks')
 const { recipe } = await source('blocks')
 const { lineX } = await source('geo')
-const { suspended, openCourt } = await source('civic')
+const { suspended, openCourt, civicBlock } = await source('civic')
 const { visits, special } = await source('visits')
 const { model } = await source('landmarks')
 const { arbolado } = await source('arboladoCasco')
-const { plaza } = await source('town')
+const { plaza, station } = await source('town')
 const { laneWidth } = await source('streets')
 const { catalog } = await source('shops')
 const { angelita } = await source('parcelasA/angelita')
 const map = JSON.parse(await readFile(root + '/data/benicassim.json', 'utf8'))
 
 // Metros en el sistema de Brisa. Los límites son jugables, el margen llena la pantalla.
-const bounds = [-1120, -420, -760, 0]
+const bounds = [-1600, -420, -760, 60]
 const [left, top, right, bottom] = bounds
 function inside([x, z], margin = 48) {
   return x > left - margin && z > top - margin && x < right + margin && z < bottom + margin
@@ -62,26 +63,36 @@ const { group } = recipe(
   (z) => lineX(map.shore, z),
   fronts,
 )
+const civicIds = { '#f2eee8': 'theatre', '#decaab': 'townHall', '#e6ab83': 'moll' }
 const blocks = group
   .filter((b) => !b.overhang && b.h > 0)
   .map((b) => ({
     p: b.p,
     h: +b.h.toFixed(2),
+    civic: civicIds[civicBlock(b)],
     holes: b.holes?.length ? b.holes : undefined,
     fronts: [...new Set([...Object.keys(b.fronts ?? {}), ...Object.keys(b.elevations ?? {})].map(Number))],
   }))
 for (const b of subset.filter(special)) blocks.push({ p: b.p, church: true })
+blocks.push({ p: station, h: 8.25, fronts: [], civic: 'station' })
+await mkdir('data', { recursive: true })
+const streetscape = await frontages(source, blocks, buildings, group, inside)
+const cars = await parking(source, inside)
 const roads = map.roads
   .filter((r) => near(r.p))
   .map((r) => ({ name: r.name, kind: r.kind, w: laneWidth(r), p: r.p }))
 const trees = arbolado.flatMap((t) => t.p).filter((p) => inside(p))
+const rails = map.tracks.filter(([kind, p]) => kind === 'rail' && near(p)).map(([, p]) => p)
 const parks = map.parks.filter(near)
+for (const [kind, p] of map.surfaces) if (['grass', 'garden', 'wood'].includes(kind) && near(p)) parks.push(p)
 const crossings = map.crossings.filter((p) => inside(p))
 const corb = catalog.find((c) => c.id === 'el-corb')
 // El Tren está dibujado en la fachada de Angelita y no tiene entrada de catálogo.
 const [id, i] = angelita.find((row) => row[4].sign?.includes('tren'))
 const a = buildings[id].p[i],
   b = buildings[id].p[i + 1]
+const trainBlock = blocks.find((b) => b.p === buildings[id].p)
+trainBlock.train = i
 const train = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
 const sites = [
   { name: 'Sant Tomàs', x: -970.6, z: -251.9 },
@@ -109,14 +120,16 @@ const sector = {
   bounds,
   sites,
   blocks,
+  streetscape,
+  cars,
   roads,
   parks,
+  rails,
   trees,
   plaza,
   crossings,
   church: { x, z, count: position.count },
 }
-await mkdir('data', { recursive: true })
 await writeFile('data/casco.json', JSON.stringify(sector) + '\n')
 await writeFile('data/iglesia.bin', mesh)
 console.log({
@@ -124,6 +137,8 @@ console.log({
   volumes: blocks.length,
   roads: roads.length,
   trees: trees.length,
+  shops: streetscape.shops.length,
+  cars: cars.length,
   sites,
   church: sector.church,
 })

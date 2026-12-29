@@ -42,12 +42,26 @@
         <button id="radar" aria-label="Ampliar mapa">
           <canvas id="minimap" width="300" height="300"></canvas>
         </button>
-        <div id="zone" class="cut"></div>
+        <button id="zone" class="cut" title="Girar cámara (Q / E)" aria-label="Girar cámara">
+          <span id="street"></span><i data-icon="retry"></i>
+        </button>
         <div id="message"></div>
         <button id="dash" aria-label="Impulso" title="Impulso (espacio)">
           <i data-icon="fast"></i><span>Espacio</span>
         </button>
         <div id="stick" hidden><div></div></div>
+      </section>
+      <section id="tour" aria-label="Paseo por Benicàssim" hidden>
+        <header aria-live="polite">
+          <span id="tourStreet"></span>
+          <h2 id="tourName"></h2>
+        </header>
+        <button id="leaveTour" class="square" aria-label="Volver al menú"><i data-icon="close"></i></button>
+        <nav>
+          <button id="previous" class="square" aria-label="Lugar anterior"><i data-icon="left"></i></button>
+          <button id="startHere" class="big"><i data-icon="play"></i>Jugar aquí</button>
+          <button id="next" class="square" aria-label="Siguiente lugar"><i data-icon="right"></i></button>
+        </nav>
       </section>
     </main>
 
@@ -66,7 +80,10 @@
           <button id="how" class="big secondary"><i data-icon="book"></i>Cómo jugar</button>
         </section>
       </div>
-      <button id="credits"><i data-icon="info"></i>Créditos</button>
+      <div id="more">
+        <button id="walk" class="cut"><i data-icon="camera"></i>Paseo 3D</button>
+        <button id="credits"><i data-icon="info"></i>Créditos</button>
+      </div>
       <div id="record" hidden></div>
     </section>
     <div id="tools">

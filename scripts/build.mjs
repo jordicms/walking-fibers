@@ -9,7 +9,7 @@ const css = await build({
 const js = await build({
   ...args,
   entryPoints: ['src/main.js'],
-  loader: { '.mp3': 'dataurl', '.bin': 'binary' },
+  loader: { '.webp': 'dataurl', '.mp3': 'dataurl', '.bin': 'binary' },
 })
 const licenses = await Promise.all(
   [

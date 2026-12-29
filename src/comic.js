@@ -2,6 +2,8 @@ import { sprite } from './actors.js'
 import { enemies, distance } from './game.js'
 import { screenVector, sin, yaw } from './world.js'
 import city from '../data/casco.json' with { type: 'json' }
+import { west, north, east, south } from './navigation.js'
+import { stationStop } from './tour.js'
 import { line } from './paving.js'
 
 const ink = '#20192f',
@@ -263,15 +265,17 @@ export function drawGame(world, g) {
   }
 }
 
+const mapWidth = east - west,
+  mapHeight = south - north
 function paper() {
   const sheet = document.createElement('canvas')
-  sheet.width = 1440
-  sheet.height = 1680
+  sheet.width = mapWidth * 3
+  sheet.height = mapHeight * 3
   const c = sheet.getContext('2d')
-  c.scale(4, 4)
-  c.translate(1120, 420)
+  c.scale(3, 3)
+  c.translate(-west, -north)
   c.fillStyle = '#50455b'
-  c.fillRect(-1120, -420, 360, 420)
+  c.fillRect(west, north, mapWidth, mapHeight)
   for (const { p } of city.roads) {
     c.beginPath()
     line(c, p, false)
@@ -279,10 +283,10 @@ function paper() {
     c.lineWidth = 3
     c.stroke()
   }
-  for (const b of city.blocks) {
+  for (const b of [...city.blocks, ...city.cars]) {
     c.beginPath()
     line(c, b.p)
-    c.fillStyle = b.church ? yellow : '#262239'
+    c.fillStyle = b.church ? yellow : b.civic ? '#465875' : b.style != null ? '#ffc77d' : '#262239'
     c.fill()
     c.lineWidth = 0.25
     c.strokeStyle = '#18152a'
@@ -296,16 +300,19 @@ export function drawMap(canvas, g, full = false) {
   const ctx = canvas.getContext('2d')
   const s = canvas.width,
     h = canvas.height
-  const ratio = full ? s / 360 : s / 84
+  const ratio = full ? s / mapWidth : s / 84
   ctx.fillStyle = ink
   ctx.fillRect(0, 0, s, h)
   ctx.save()
   ctx.translate(s / 2, h / 2)
   ctx.scale(ratio, ratio)
   if (!full) ctx.rotate(yaw)
-  ctx.translate(full ? 940 : -g.hero.x, full ? 210 : -g.hero.z)
-  ctx.drawImage(chart, -1120, -420, 360, 420)
+  ctx.translate(full ? -(west + east) / 2 : -g.hero.x, full ? -(north + south) / 2 : -g.hero.z)
+  ctx.drawImage(chart, west, north, mapWidth, mapHeight)
   const k = full ? 3 : 1
+  const { x, z } = stationStop
+  ring(ctx, x, z, 2.52 * k, '#7abaff', ink, 0.7 * k)
+  if (full) title(ctx, 'ESTACIÓ', x, z - 13, 18, '#aeedff')
   if (g.route.length) {
     ctx.save()
     ctx.beginPath()
@@ -320,7 +327,7 @@ export function drawMap(canvas, g, full = false) {
   for (const a of g.sites) {
     ring(ctx, a.x, a.z, 2.52 * k, a.used ? '#645976' : yellow, ink, k * 0.7)
     if (full) {
-      ctx.font = '800 12px "Barlow Condensed"'
+      ctx.font = '800 16px "Barlow Condensed"'
       ctx.textAlign = 'center'
       ctx.lineWidth = 2.8
       ctx.strokeStyle = ink

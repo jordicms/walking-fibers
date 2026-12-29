@@ -17,7 +17,7 @@ export const walkable = (x, z) => x > west && x < east && z > north && z < south
 // Expand masonry by one cell for shoulders, then remove disconnected courtyards.
 function streets() {
   const solid = new Uint8Array(size)
-  for (const { p, holes = [] } of city.blocks) {
+  for (const { p, holes = [] } of [...city.blocks, ...city.cars]) {
     const rows = p.map((v) => (v[1] - north) * scale)
     for (
       let row = Math.max(0, Math.floor(Math.min(...rows)));

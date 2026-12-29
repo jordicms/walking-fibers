@@ -6,6 +6,8 @@ import track from '../art/festival.mp3'
 import hit from '../art/onda.mp3'
 import { sprite } from './actors.js'
 import city from '../data/casco.json' with { type: 'json' }
+import { tour, stationStop } from './tour.js'
+import { west, north, east, south } from './navigation.js'
 import { seeded } from './paving.js'
 
 const $ = (id) => document.getElementById(id)
@@ -101,8 +103,11 @@ function resetInput() {
 function show(next, title = '', content = '', style = '') {
   view = next
   document.body.dataset.view = view
-  $('menu').hidden = !!game
-  $('play').hidden = !game
+  const walking = view === 'tour'
+  $('menu').hidden = !!game || walking
+  $('play').hidden = !game && !walking
+  $('hud').hidden = walking
+  $('tour').hidden = !walking
   $('shade').hidden = !title
   resetInput()
   if (title) {
@@ -117,7 +122,7 @@ function show(next, title = '', content = '', style = '') {
       $('close').onclick = back
     }
     $('shade').scrollTop = 0
-    panel.querySelector('button')?.focus({ preventScroll: true })
+    panel.querySelector(next === 'map' ? '#close' : 'button')?.focus({ preventScroll: true })
   } else {
     $('panel').replaceChildren()
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
@@ -126,7 +131,47 @@ function show(next, title = '', content = '', style = '') {
 }
 const btn = (id, text, glyph, alt = false) =>
   '<button id="' + id + '" class="big ' + (alt ? 'secondary' : '') + '">' + icon(glyph) + text + '</button>'
+let visiting = 0
+function tourHash(id = '') {
+  if (!['http:', 'https:'].includes(location.protocol)) return
+  history.replaceState(null, '', location.pathname + location.search + (id ? '#' + id : ''))
+}
+function visit(index) {
+  world ??= new World($('city'), $('overlay'))
+  if (!world.renderer) {
+    show(
+      'credits',
+      'Paseo 3D',
+      '<p>El paseo necesita un navegador con WebGL 2. Puedes jugar con la vista en planta.</p>',
+    )
+    return
+  }
+  visiting = (index + tour.length) % tour.length
+  const stop = tour[visiting]
+  $('tourName').textContent = stop.name
+  $('tourStreet').textContent =
+    String(visiting + 1).padStart(2, '0') +
+    ' / ' +
+    String(tour.length).padStart(2, '0') +
+    '   ·   ' +
+    stop.street
+  if (view !== 'tour') {
+    show('tour')
+    world.resize()
+  }
+  tourHash(stop.id)
+  world.visit(stop)
+}
+$('walk').onclick = () => visit(0)
+$('previous').onclick = () => visit(visiting - 1)
+$('next').onclick = () => visit(visiting + 1)
+$('leaveTour').onclick = menu
+$('startHere').onclick = startGame
 function menu() {
+  if (view === 'tour') {
+    world.stop = null
+    tourHash()
+  }
   game = null
   music.currentTime = 0
   $('record').hidden = !stats.total
@@ -134,9 +179,12 @@ function menu() {
   show('menu')
 }
 function startGame() {
-  game = new Game(stats.total)
+  const origin = view === 'tour' ? tour[visiting].spawn : undefined
+  if (origin) tourHash()
+  game = new Game(stats.total, Math.random, origin)
   show('playing')
   world ??= new World($('city'), $('overlay'))
+  world.orient(origin ? tour[visiting].a : undefined)
   world.resize()
   updateAt = 0
   paint()
@@ -159,6 +207,12 @@ $('how').onclick = () => {
       touch
         ? 'Arrastra para moverte. Toca la doble flecha para esquivar.'
         : 'Muévete con WASD o las flechas. Pulsa espacio para esquivar.',
+    ],
+    [
+      'retry',
+      touch
+        ? 'Toca el nombre de la calle para girar la cámara.'
+        : 'Gira la cámara con Q y E para ver las fachadas.',
     ],
     ['bolt', 'Recoge las pulseras turquesa para subir de nivel y elige una de tres mejoras.'],
     [
@@ -237,38 +291,49 @@ function pause() {
 function map() {
   if (view === 'map') return resume()
   if (!['playing', 'paused'].includes(view)) return
-  const stops = game.sites
+  const destinations = [...game.sites, stationStop]
+  const stops = destinations
     .map((s, i) =>
       s.used
         ? ''
-        : '<button class="stop" id="stop' +
+        : '<button class="' +
+          (s.landmark ? 'landmark' : 'stop') +
+          '" id="stop' +
           i +
           '" aria-label="Ruta a ' +
           s.name +
           '" title="' +
           s.name +
           '" style="left:' +
-          (s.x + 1120) / 3.6 +
+          (100 * (s.x - west)) / (east - west) +
           '%;top:' +
-          (s.z + 420) / 4.2 +
+          (100 * (s.z - north)) / (south - north) +
           '%"></button>',
     )
     .join('')
   const tip = game.sites.every((s) => s.used)
     ? '¡Has visitado las cuatro paradas!'
-    : 'Elige un punto amarillo para marcar la ruta.'
+    : 'Marca una parada o la estación azul. Desliza el plano para explorar.'
   show(
     'map',
     'Benicàssim',
-    '<div id="atlasBox"><canvas id="atlas" width="900" height="1050" aria-label="Mapa del casco urbano"></canvas>' +
+    '<div id="atlasScroll"><div id="atlasBox"><canvas id="atlas" width="' +
+      (east - west) * 2 +
+      '" height="' +
+      (south - north) * 2 +
+      '" aria-label="Mapa del casco urbano"></canvas>' +
       stops +
-      '</div><p>Turquesa · Tú &nbsp; Amarillo · Parada &nbsp; Rojo · Zombis</p><p>' +
+      '</div></div><p>Turquesa · Tú &nbsp; Amarillo · Parada &nbsp; Rojo · Zombis</p><p>' +
       tip +
       '</p>',
     'map',
   )
   drawMap($('atlas'), game, true)
-  game.sites.forEach((s, i) => {
+  const frame = $('atlasScroll'),
+    sheet = $('atlasBox')
+  frame.scrollLeft = (sheet.clientWidth * (game.hero.x - west)) / (east - west) - frame.clientWidth / 2
+  frame.scrollTop = (sheet.clientHeight * (game.hero.z - north)) / (south - north) - frame.clientHeight / 2
+  destinations.forEach((s, i) => {
     if (!s.used)
       $('stop' + i).onclick = () => {
         game.guideTo(s)
@@ -278,12 +343,16 @@ function map() {
   })
 }
 function back() {
+  if (view === 'tour') return menu()
   if (view === 'playing') return pause()
   if (['paused', 'map'].includes(view)) return resume()
   if (view === 'bestiary') return $('how').click()
   if (['how', 'credits', 'won', 'lost'].includes(view)) menu()
 }
 $('pause').onclick = pause
+$('zone').onclick = () => {
+  if (view === 'playing') world.rotate(1)
+}
 $('mapKey').onclick = $('radar').onclick = map
 function upgrade() {
   const buttons = game.choices.map((key, i) => {
@@ -372,7 +441,7 @@ function paint() {
   if (game.t >= updateAt) {
     updateAt = game.t + 0.1
     drawMap($('minimap'), game)
-    $('zone').textContent = zone(game.hero)
+    $('street').textContent = zone(game.hero)
     $('timer').textContent = clock(game.t)
     $('ko').textContent = game.kills
     $('hp').textContent = game.hero.hp
@@ -398,11 +467,16 @@ window.addEventListener('keydown', (e) => {
     back()
     return
   }
+  if (view === 'tour') {
+    if (code === 'ArrowLeft') visit(visiting - 1)
+    if (code === 'ArrowRight') visit(visiting + 1)
+    return
+  }
   if (code === 'KeyM') {
     map()
     return
   }
-  if (view === 'map' && /^Digit[1234]$/.test(code)) $('stop' + (Number(e.key) - 1))?.click()
+  if (view === 'map' && /^Digit[12345]$/.test(code)) $('stop' + (Number(e.key) - 1))?.click()
   if (view === 'menu' && code === 'Enter' && document.activeElement === document.body) {
     startGame()
     return
@@ -411,6 +485,7 @@ window.addEventListener('keydown', (e) => {
     document.querySelector('[data-choice="' + (Number(e.key) - 1) + '"]')?.click()
   }
   if (view !== 'playing') return
+  if (code === 'KeyQ' || code === 'KeyE') world.rotate(code === 'KeyQ' ? -1 : 1)
   if (code === 'Space') dash = true
   keys.add(code)
 })
@@ -423,6 +498,10 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause()
 })
 window.addEventListener('resize', () => {
+  if (view === 'tour') {
+    world.resize()
+    world.visit(tour[visiting])
+  }
   if (game && world) {
     world.resize()
     paint()
@@ -481,4 +560,10 @@ function loop(now) {
   requestAnimationFrame(loop)
 }
 menu()
+function directVisit() {
+  const index = tour.findIndex((stop) => location.hash === '#' + stop.id)
+  if (index >= 0 && !game) visit(index)
+}
+window.addEventListener('hashchange', directVisit)
+if (location.hash) document.fonts.ready.then(directVisit)
 requestAnimationFrame(loop)

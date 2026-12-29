@@ -1,14 +1,17 @@
 import * as T from 'three'
 import city from '../data/casco.json' with { type: 'json' }
-import { building, church, tree, plazaFurniture } from './geometry.js'
+import { cafe, loadSigns, monument, paintedWall, streetBuilding } from './facades.js'
+import { parkedCar } from './cars.js'
+import { church, tree, plazaFurniture } from './geometry.js'
 import { paintTile, tileSize, palms, line } from './paving.js'
 
-export const yaw = -0.32,
+const defaultYaw = -0.32,
   tilt = 0.94
+export let yaw = defaultYaw
 export const sin = Math.sin(tilt)
-const C = Math.cos(yaw),
-  S = Math.sin(yaw),
-  cos = Math.cos(tilt)
+let C = Math.cos(yaw),
+  S = Math.sin(yaw)
+const cos = Math.cos(tilt)
 export function worldVector(dx, dy) {
   return [dx * C + dy * S, dy * C - dx * S]
 }
@@ -16,7 +19,13 @@ export function screenVector(dx, dz) {
   return [dx * C - dz * S, dx * S + dz * C]
 }
 
-function entry(points, h, make) {
+function entry(points, h, make, decor = false) {
+  const obj = { points, h, make, decor }
+  projectBounds(obj)
+  return obj
+}
+function projectBounds(obj) {
+  const { points } = obj
   const u = [],
     v = []
   for (const [x, z] of points) {
@@ -24,23 +33,92 @@ function entry(points, h, make) {
     u.push(a)
     v.push(b)
   }
-  return {
+  Object.assign(obj, {
     u,
     v,
     left: Math.min(...u),
     right: Math.max(...u),
     top: Math.min(...v),
     bottom: Math.max(...v),
-    h,
-    make,
+  })
+  if (obj.parts) for (const part of obj.parts) projectBounds(part)
+}
+
+// Group multi-plot buildings for cutaways. Keep each footprint for occlusion.
+function cityEntries() {
+  const entries = [],
+    groups = new Map()
+  for (const [i, b] of city.blocks.entries()) {
+    const name = b.civic || (b.church ? 'church' : b.mural != null ? 'mural' : null)
+    if (!name) entries.push(entry(b.p, b.h, () => streetBuilding(b, i)))
+    else {
+      if (!groups.has(name)) groups.set(name, [])
+      groups.get(name).push(b)
+    }
   }
+  for (const [name, blocks] of groups) {
+    const height = (b) => (b.church ? 28 : b.civic === 'moll' ? 6.7 : b.h)
+    const make = () => {
+      if (name === 'church') return church()
+      if (name !== 'mural') return monument(name, blocks)
+      const group = paintedWall()
+      for (const block of blocks) group.add(streetBuilding(block, city.blocks.indexOf(block)))
+      return group
+    }
+    const obj = entry(
+      blocks.flatMap((b) => b.p),
+      Math.max(...blocks.map(height)),
+      make,
+    )
+    obj.parts = blocks.map((b) => entry(b.p, height(b)))
+    entries.push(obj)
+  }
+  city.streetscape.canopies.forEach(({ p: [x, z] }, i) => {
+    entries.push(
+      entry(
+        [
+          [x - 5, z - 5],
+          [x + 5, z + 5],
+        ],
+        3.3,
+        () => cafe(i),
+        true,
+      ),
+    )
+  })
+  for (const car of city.cars) entries.push(entry(car.p, 1.58, () => parkedCar(car), true))
+  return entries
+}
+
+// Project the same city into a low orthographic camera for the walking tour.
+// Remove only foreground blocks between the camera and the selected street.
+function inView(obj, stop, w, h) {
+  const { x, z, a, front } = stop
+  const ca = Math.cos(a),
+    sa = Math.sin(a)
+  let left = Infinity,
+    right = -Infinity,
+    near = -Infinity,
+    far = Infinity
+  for (const [px, pz] of obj.points) {
+    const u = (px - x) * ca - (pz - z) * sa,
+      v = (px - x) * sa + (pz - z) * ca
+    left = Math.min(left, u)
+    right = Math.max(right, u)
+    near = Math.max(near, v)
+    far = Math.min(far, v)
+  }
+  if (right < -w - 2 || left > w + 2 || near < -h - 4 || far > h + obj.h * 3) return false
+  if (obj.decor === 'tree' && stop.id === 'bayer' && near > 3) return false
+  return obj.decor || far <= front || far > front + obj.h / Math.tan(stop.tilt)
 }
 
 export class World {
   scene = new T.Scene()
   camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 220)
   tiles = new Map()
-  entries = city.blocks.flatMap((b, i) => (b.church ? [] : [entry(b.p, b.h, () => building(b, i))]))
+  entries = cityEntries()
+  visitCamera = this.camera.clone()
   constructor(canvas, overlay) {
     this.canvas = canvas
     this.overlay = overlay
@@ -50,13 +128,10 @@ export class World {
       this.renderer = new T.WebGLRenderer({ canvas, context: gl, antialias: true })
       this.renderer.setClearColor('#b58d82')
       this.scene.add(plazaFurniture())
-      this.entries.push(
-        entry(
-          city.blocks.filter((b) => b.church).flatMap((b) => b.p),
-          28,
-          church,
-        ),
-      )
+      loadSigns(() => {
+        this.lastX = null
+        if (this.stop) this.visit(this.stop)
+      })
       for (const point of [...city.trees, ...palms]) {
         const [x, z, r] = point
         this.entries.push(
@@ -67,11 +142,23 @@ export class World {
             ],
             5,
             () => tree(x, z, r, palms.includes(point)),
+            'tree',
           ),
         )
       }
     } else this.fallback = canvas.getContext('2d')
     this.resize()
+  }
+  orient(angle = defaultYaw) {
+    if (yaw === angle) return
+    yaw = angle
+    C = Math.cos(yaw)
+    S = Math.sin(yaw)
+    for (const obj of this.entries) projectBounds(obj)
+    this.lastX = null
+  }
+  rotate(step) {
+    this.orient(yaw + (step * Math.PI) / 2)
   }
   resize() {
     this.w = innerWidth
@@ -116,15 +203,47 @@ export class World {
     }
     return false
   }
-  draw(hero) {
+  visit(stop) {
+    this.ctx.clearRect(0, 0, this.w, this.h)
+    this.draw(stop, stop)
+  }
+  draw(hero, stop = null) {
+    if (this.stop !== stop || stop) this.lastX = null
+    this.stop = stop
     this.x = hero.x
     this.z = hero.z
     if (this.x === this.lastX && this.z === this.lastZ) return
     this.lastX = this.x
     this.lastZ = this.z
     const [u, v] = screenVector(this.x, this.z)
-    const w = this.w / this.scale / 2,
-      h = this.h / this.scale / (2 * sin)
+    const camera = stop ? this.visitCamera : this.camera
+    const angle = stop?.a ?? yaw,
+      elevation = stop?.tilt ?? tilt
+    const sa = Math.sin(angle),
+      ca = Math.cos(angle),
+      ce = Math.cos(elevation),
+      se = Math.sin(elevation)
+    const y = stop?.y ?? 0.74 / cos
+    const span = stop && (this.w < this.h ? (stop.portrait ?? stop.width * 0.7) : stop.width)
+    const scale = stop ? Math.min(this.w / span, this.h / stop.height) : this.scale
+    const w = this.w / scale / 2,
+      halfH = this.h / scale / 2
+    const h = (halfH + (stop ? y * ce : 0)) / se
+    if (stop) {
+      Object.assign(camera, { left: -w, right: w, top: halfH, bottom: -halfH })
+      camera.updateProjectionMatrix()
+    }
+    // In the tour, hide the shadows and outlines of cutaway buildings as well.
+    const hidden = stop ? new Set() : null
+    if (stop) {
+      for (const obj of this.entries) {
+        obj.onTour = inView(obj, stop, w, h)
+        if (!obj.onTour) {
+          if (obj.parts) for (const part of obj.parts) hidden.add(part.points)
+          else hidden.add(obj.points)
+        }
+      }
+    }
     const c = this.fallback
     if (c) {
       c.setTransform(1, 0, 0, 1, this.w / 2, this.h / 2 + this.scale * 0.74)
@@ -132,15 +251,18 @@ export class World {
       c.rotate(yaw)
       c.translate(-this.x, -this.z)
     }
-    const ex = Math.abs(C) * w + Math.abs(S) * h + 2,
-      ez = Math.abs(S) * w + Math.abs(C) * h + 2
-    for (const tile of this.tiles.values()) tile.used = false
+    const ex = Math.abs(ca) * w + Math.abs(sa) * h + 2,
+      ez = Math.abs(sa) * w + Math.abs(ca) * h + 2
+    for (const tile of this.tiles.values()) {
+      tile.used = false
+      if (tile.mesh) tile.mesh.visible = false
+    }
     const L = tileSize
     for (let x = Math.floor((this.x - ex) / L) * L; x < this.x + ex; x += L)
       for (let z = Math.floor((this.z - ez) / L) * L; z < this.z + ez; z += L) {
-        const name = x + ',' + z
+        const name = (stop?.id ?? '') + x + ',' + z
         if (!this.tiles.has(name)) {
-          const canvas = paintTile(x, z),
+          const canvas = paintTile(x, z, hidden),
             tile = { canvas }
           if (!c) {
             const map = new T.CanvasTexture(canvas)
@@ -155,6 +277,7 @@ export class World {
         }
         const tile = this.tiles.get(name)
         tile.used = true
+        if (tile.mesh) tile.mesh.visible = true
         if (c) c.drawImage(tile.canvas, x, z, L + 0.06, L + 0.06)
       }
     for (const [key, tile] of this.tiles) {
@@ -171,11 +294,11 @@ export class World {
       }
     }
     if (c) {
-      for (const b of city.blocks) {
+      for (const b of [...city.blocks, ...city.cars]) {
         c.beginPath()
         line(c, b.p)
         for (const loop of b.holes ?? []) line(c, loop)
-        c.fillStyle = b.church ? '#435483' : '#c5644c'
+        c.fillStyle = b.church ? '#435483' : b.style != null ? '#39b7bf' : '#c5644c'
         c.fill('evenodd')
         c.lineWidth = 0.21
         c.strokeStyle = '#352134'
@@ -186,8 +309,12 @@ export class World {
 
     this.walls.length = 0
     for (const obj of this.entries) {
-      const visible =
-        obj.right > u - w - 2 && obj.left < u + w + 2 && obj.bottom > v - h - 3 && obj.top < v + h + obj.h + 3
+      const visible = stop
+        ? obj.onTour
+        : obj.right > u - w - 2 &&
+          obj.left < u + w + 2 &&
+          obj.bottom > v - h - 3 &&
+          obj.top < v + h + obj.h + 3
       if (!visible) {
         if (obj.mesh) obj.mesh.visible = false
         continue
@@ -197,7 +324,16 @@ export class World {
         this.scene.add(obj.mesh)
       }
       obj.mesh.visible = true
-      if (obj.u.length > 2) this.walls.push(obj)
+      if (stop || obj.decor) {
+        obj.mesh.scale.y = 1
+        continue
+      }
+      if (obj.parts) {
+        for (const part of obj.parts) {
+          part.mesh = obj.mesh
+          this.walls.push(part)
+        }
+      } else this.walls.push(obj)
       // Shorten walls just in front of the camera, keeping their footprint fixed.
       const lateral = Math.max(0, obj.left - u, u - obj.right)
       const depth = obj.top - v
@@ -205,10 +341,8 @@ export class World {
       const show = Math.min(1, Math.max(0, (edge - 0.7) / 3.2))
       obj.mesh.scale.y = (0.84 + 0.16 * show) * (0.16 + 0.84 * show)
     }
-    const dx = S * cos,
-      dz = C * cos
-    this.camera.position.set(this.x + dx * 100, 0.74 / cos + sin * 100, this.z + dz * 100)
-    this.camera.lookAt(this.x, 0.74 / cos, this.z)
-    this.renderer.render(this.scene, this.camera)
+    camera.position.set(this.x + sa * ce * 100, y + se * 100, this.z + ca * ce * 100)
+    camera.lookAt(this.x, y, this.z)
+    this.renderer.render(this.scene, camera)
   }
 }

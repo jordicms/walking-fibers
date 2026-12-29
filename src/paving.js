@@ -14,7 +14,7 @@ export function line(ctx, poly, close = true) {
   if (close) ctx.closePath()
 }
 
-export function paintTile(x, z) {
+export function paintTile(x, z, hidden) {
   const size = tileSize,
     res = 24
   const c = document.createElement('canvas')
@@ -39,7 +39,7 @@ export function paintTile(x, z) {
     p.some((v) => v[0] <= x + size + 12) &&
     p.some((v) => v[1] >= z - 15) &&
     p.some((v) => v[1] <= z + size + 12)
-  const blocks = city.blocks.filter((b) => bounds(b.p))
+  const blocks = city.blocks.filter((b) => !hidden?.has(b.p) && bounds(b.p))
   // Broken joints, two-tone pavers and a border of inlaid stone at the church.
   box('#c49984', x, z, size, size)
   for (let i = 0; i < 32; i++)
@@ -74,6 +74,28 @@ export function paintTile(x, z) {
   }
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
+  // Brisa's four railway lines run along the rear of the present station.
+  for (const p of city.rails.filter(bounds)) {
+    ctx.beginPath()
+    line(ctx, p, false)
+    ctx.lineWidth = 3.64
+    ctx.strokeStyle = '#716172'
+    ctx.stroke()
+    for (let i = 1; i < p.length; i++) {
+      const [a, b] = p[i - 1],
+        [u, v] = p[i],
+        d = Math.hypot(u - a, v - b)
+      ctx.save()
+      ctx.translate(a, b)
+      ctx.rotate(Math.atan2(v - b, u - a))
+      for (let j = 0.1; j < d; j += 0.78) box('#443843', j, -1.34, 0.26, 2.68)
+      for (const side of [-0.84, 0.84]) {
+        box('#282134', 0, side - 0.12, d, 0.24)
+        box('#bac0b6', 0, side - 0.09, d, 0.1)
+      }
+      ctx.restore()
+    }
+  }
   const roads = paths.filter((r) => bounds(r.p))
   for (const [w, color] of [
     [1.8, '#946f68'],
@@ -182,6 +204,16 @@ export function paintTile(x, z) {
     box('#523946', a - 0.55, b - 0.55, 1.1, 1.1)
   }
 
+  for (const car of city.cars) {
+    if (!near([car.x, car.z])) continue
+    ctx.save()
+    ctx.translate(car.x, car.z)
+    ctx.rotate(-car.a)
+    for (const side of [-1, 1]) box('#ffedbfaa', side * 1.14, -2.37, 0.071, 4.74)
+    box('#36223960', -0.89, -1.84, 2.21, 4.23)
+    box('#21162d88', -1, -2.06, 2.03, 4.19)
+    ctx.restore()
+  }
   for (let i = 0; i < 1600; i++) {
     const u = x + rand() * size,
       v = z + rand() * size

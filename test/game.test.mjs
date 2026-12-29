@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import city from '../data/casco.json' with { type: 'json' }
 import { Flow, Guide, walkable, move, clear, start } from '../src/navigation.js'
 import { Game, stamp, duration, distance } from '../src/game.js'
+import { tour, stationStop } from '../src/tour.js'
 import { seeded } from '../src/paving.js'
 
 test('El sector cubre la plaza, los locales, el casco ampliado y el modelo de la iglesia', async () => {
@@ -117,4 +118,85 @@ test('Una partida con movimiento normal llega al amanecer y cruza las cinco olea
   assert.equal(g.state, 'won')
   assert.deepEqual(seen, new Set(['fiber', 'roto', 'tren', 'corb', 'boss']))
   assert.ok(g.kills > 100 && g.level > 5)
+})
+
+test('Los rótulos, los dibujos de Bayer y los monumentos conservan su soporte en la ciudad', async () => {
+  const { shops, columns, rows, civic, paintings } = city.streetscape
+  assert.ok(shops.length >= 206 && columns * rows >= shops.length)
+  assert.ok(shops.some((s) => s.art === 'el-corb'))
+  assert.ok(shops.some((s) => s.art === 'la-pimienta-rosa'))
+  const slots = []
+  for (const block of city.blocks) {
+    for (const { edge, side, lo, hi, slot } of block.shops ?? []) {
+      const [x, z] = block.p[edge],
+        [u, v] = block.p[(edge + 1) % block.p.length]
+      assert.equal(Math.abs(side), 1)
+      assert.ok(lo >= 0 && hi > lo && hi <= Math.hypot(u - x, v - z) + 0.02, shops[slot].name)
+      assert.ok(shops[slot].name && shops[slot].colors.length === 3)
+      slots.push(slot)
+    }
+  }
+  assert.deepEqual(
+    slots.sort((a, b) => a - b),
+    shops.map((_, i) => i),
+  )
+  assert.equal(city.blocks.filter((b) => b.mural != null).length, 2)
+  assert.ok(city.blocks.some((b) => b.train != null))
+  for (const id of ['theatre', 'moll', 'townHall', 'station']) {
+    assert.ok(city.blocks.some((b) => b.civic === id))
+    if (id !== 'station')
+      assert.ok(civic[id].labels.length && civic[id].panes.length && civic[id].boxes.length)
+  }
+  assert.equal(paintings.length, 2)
+  for (const id of ['comercios', ...paintings.map((p) => p.id)]) {
+    const file = await readFile('data/' + id + '.webp')
+    assert.equal(file.toString('ascii', 8, 12), 'WEBP')
+  }
+})
+
+test('Un coche detiene el impulso y el disparo, pero la horda puede rodearlo', () => {
+  assert.equal(city.cars.length, 39)
+  for (const car of city.cars) assert.ok(!walkable(car.x, car.z))
+  const { x, z } = city.cars[2]
+  const left = { x: x - 2.5, z },
+    right = { x: x + 2.5, z }
+  assert.ok(walkable(left.x, z) && walkable(right.x, z))
+  assert.ok(!clear(left, right))
+  const player = { ...left }
+  move(player, 5, 0)
+  assert.ok(player.x < x - 1 && walkable(player.x, z))
+  const flow = new Flow()
+  flow.update(right)
+  assert.ok(flow.toward(left, right))
+  const path = new Guide(right).path(left)
+  assert.ok(path.length > 2)
+  for (let i = 1; i < path.length; i++) assert.ok(clear(path[i - 1], path[i]))
+})
+
+test('Las nueve vistas permiten empezar en la calle y la estación está conectada con la plaza', () => {
+  assert.equal(new Set(tour.map((t) => t.id)).size, 9)
+  const back = new Guide(start)
+  for (const { id, spawn } of tour) {
+    const g = new Game(0, seeded(10), spawn)
+    assert.ok(walkable(spawn.x, spawn.z), id)
+    assert.equal(distance(spawn, g.hero), 0)
+    assert.equal(g.mobs.length, 8, id)
+    g.step(1 / 60)
+    assert.equal(g.state, 'playing', id)
+    const path = back.path(spawn)
+    assert.equal(path.at(-1), start, id)
+    for (let i = 1; i < path.length; i++) assert.ok(clear(path[i - 1], path[i]), id)
+  }
+  const game = new Game(0, seeded(40))
+  game.guideTo(stationStop)
+  assert.equal(game.route.at(-1), stationStop)
+  for (const point of game.route.slice(1)) {
+    assert.ok(clear(game.hero, point))
+    move(game.hero, point.x - game.hero.x, point.z - game.hero.z)
+    assert.ok(distance(game.hero, point) < 0.01)
+  }
+  game.step(1 / 60)
+  assert.equal(game.route.length, 0)
+  assert.equal(game.level, 1)
+  assert.ok(game.sites.every((s) => !s.used))
 })

@@ -309,7 +309,7 @@ h1:before {
 .square svg {
   transform: skew(7deg);
 }
-#credits,
+#more,
 #record {
   position: absolute;
   bottom: var(--space);
@@ -650,7 +650,7 @@ button.choice:active {
   background: var(--yellow);
 }
 #panel.map {
-  width: min(490px, 94vw);
+  width: min(914px, 93vw, max(740px, 118vh));
   padding: 18px;
 }
 #panel.map h2 {
@@ -658,8 +658,8 @@ button.choice:active {
 }
 #atlas {
   display: block;
-  width: auto;
-  height: min(60vh, 90vw);
+  width: 100%;
+  height: auto;
   max-width: 100%;
   margin: auto;
   border: 3px solid var(--ink);
@@ -672,6 +672,7 @@ button.choice:active {
   display: block;
   font-size: 15px;
 }
+body[data-view='tour'] #tools,
 body[data-view='playing'] #tools,
 body[data-view='upgrade'] #tools,
 body[data-view='map'] #tools {
@@ -764,7 +765,7 @@ body[data-view='map'] #tools {
     width: 36px;
     font-size: 19px;
   }
-  #credits,
+  #more,
   #record {
     font-size: 14px;
     bottom: 10px;
@@ -801,9 +802,6 @@ body[data-view='map'] #tools {
   }
   .choice span:last-child {
     font-size: 14px;
-  }
-  #atlas {
-    height: 48vh;
   }
 }
 @media (max-width: 740px), (max-height: 540px) {
@@ -923,15 +921,18 @@ body[data-view='map'] #tools {
     font-size: 32px;
   }
 }
+#atlasScroll {
+  overflow-x: auto;
+  touch-action: pan-x;
+  scrollbar-color: var(--ink) transparent;
+}
 #atlasBox {
   position: relative;
-  width: min(51vh, 77vw);
+  min-width: 650px;
   margin: auto;
+  touch-action: pan-x;
 }
-#atlas {
-  width: 100%;
-  height: auto;
-}
+.landmark,
 .stop {
   position: absolute;
   width: 36px;
@@ -939,15 +940,35 @@ body[data-view='map'] #tools {
   border-radius: 100%;
   transform: translate(-50%, -50%);
 }
+.landmark:hover,
+.landmark:focus-visible,
 .stop:hover,
 .stop:focus-visible {
   outline-offset: 0;
   outline: 3px solid var(--yellow);
   background: #ffdf2733;
 }
-@media (max-height: 520px) and (orientation: landscape) {
+@media (max-height: 600px) and (orientation: landscape) {
+  #shade:has(.map) {
+    padding: 8px;
+  }
+  #panel.map {
+    width: min(93vw, max(680px, 119vh));
+    padding: 10px;
+  }
+  #panel.map h2 {
+    font-size: 26px;
+  }
+  #atlasScroll {
+    max-height: calc(100dvh - 146px);
+    overflow-y: auto;
+    touch-action: pan-x pan-y;
+  }
   #atlasBox {
-    width: min(42vh, 77vw);
+    touch-action: pan-x pan-y;
+  }
+  #panel.map p {
+    margin: 2px 0;
   }
 }
 @media (max-width: 560px) {
@@ -1010,4 +1031,134 @@ body[data-view='map'] #tools {
   #panel .cast p {
     font-size: 14px;
   }
+}
+#more {
+  gap: 1.2em;
+}
+#credits,
+#walk {
+  display: flex;
+  align-items: center;
+  gap: 0.42em;
+  font: inherit;
+  text-shadow: inherit;
+  letter-spacing: inherit;
+}
+#walk {
+  position: relative;
+  color: var(--ink);
+  white-space: nowrap;
+  border: 3px solid var(--ink);
+  background: var(--aqua);
+  padding: 0.48em 0.8em;
+  text-shadow: none;
+  box-shadow: -1px 3px 0 var(--ink);
+}
+#walk:hover {
+  background: var(--yellow);
+}
+#walk svg {
+  font-size: 1.2em;
+}
+#tour {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#1b133b40, transparent 23% 78%, #1b133b52);
+}
+#tour header {
+  position: absolute;
+  left: var(--space);
+  top: var(--space);
+  transform: rotate(-2deg);
+  max-width: calc(100vw - 106px);
+  text-transform: uppercase;
+}
+#tourStreet {
+  display: inline-block;
+  background: var(--yellow);
+  font: 800 clamp(14px, 1.3vw, 20px)/1 var(--font);
+  padding: 0.31em 0.7em;
+  letter-spacing: 0.06em;
+  transform: skew(-6deg);
+  border: 3px solid var(--ink);
+}
+#tourName {
+  width: fit-content;
+  margin: -3px 0 0;
+  font: 400 clamp(29px, 3.8vw, 64px)/1 Bangers;
+  letter-spacing: 0.025em;
+  color: var(--cream);
+  background: var(--ink);
+  padding: 0.14em 0.32em 0.1em;
+  transform: skew(-6deg);
+}
+#leaveTour {
+  position: absolute;
+  right: var(--space);
+  top: var(--space);
+}
+#tour nav {
+  position: absolute;
+  bottom: max(var(--space), env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.25vw, 24px);
+}
+#tour nav .square {
+  width: clamp(46px, 4.2vw, 64px);
+}
+#startHere {
+  font-size: clamp(21px, 2.1vw, 36px);
+}
+@media (max-width: 580px) {
+  #more,
+  #record {
+    font-size: 14px;
+    bottom: 15px;
+  }
+  #more {
+    gap: 0.65em;
+  }
+  #walk {
+    padding: 0.52em 0.54em;
+  }
+  #record {
+    letter-spacing: 0.01em;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #more {
+    font-size: 13px;
+    bottom: 9px;
+  }
+  #walk {
+    padding: 0.32em 0.53em;
+  }
+  #tourName {
+    font-size: 23px;
+  }
+  #tourStreet {
+    font-size: 13px;
+  }
+  #tour nav .square {
+    width: 40px;
+  }
+  #tour nav {
+    bottom: 11px;
+  }
+  #startHere {
+    font-size: 18px;
+  }
+}
+
+#zone svg {
+  font-size: 1.04em;
+  color: var(--aqua);
+  margin-left: 0.5em;
+  transform: skewX(7deg);
+}
+#zone:hover {
+  color: var(--yellow);
 }

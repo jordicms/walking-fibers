@@ -60,10 +60,10 @@ export class Game {
   fx = []
   discs = []
   sites = city.sites.map((s) => ({ ...s, used: false }))
-  constructor(total = 0, random = Math.random) {
+  constructor(total = 0, random = Math.random, origin = start) {
     this.random = random
     this.maxHealth = 100 + 5 * stamp(total)
-    this.hero = { ...start, kind: 'hero', hp: this.maxHealth, dir: 0, moving: false }
+    this.hero = { ...origin, kind: 'hero', hp: this.maxHealth, dir: 0, moving: false }
     this.flow.update(this.hero)
     this.notice('Sobrevive 3 minutos', 3)
     for (let i = 0; i < 8; i++) this.spawn('fiber')
@@ -144,6 +144,11 @@ export class Game {
   }
   loot(dt) {
     const p = this.hero
+    if (this.guide?.target.landmark && distance(this.guide.target, p) < 2.2) {
+      this.notice(this.guide.target.name)
+      this.guide = null
+      this.route = []
+    }
     for (const s of this.sites) {
       if (!s.used && distance(s, p) < 2.2 && clear(p, s)) {
         s.used = true

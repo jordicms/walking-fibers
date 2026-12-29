@@ -17,7 +17,7 @@ function rgb(c) {
   return colors.get(c)
 }
 // All opaque faces of a building share one draw call. Three flat tones per material.
-class Batch {
+export class Batch {
   pos = []
   col = []
   tri(c, a, b, d, shade = 1) {
@@ -52,11 +52,16 @@ class Batch {
   }
 }
 
-export function building({ p, h, holes = [], fronts }, id) {
+export function building({ p, h, holes = [], fronts, shops = [], civic, blank = [] }, id) {
   const rand = seeded(id * 57)
   const batch = new Batch()
-  const tone = facades[id % facades.length],
-    roof = roofs[id % roofs.length]
+  const palette = {
+    theatre: ['#eee0c6', '#c99b77'],
+    townHall: ['#d8a868', '#c07d5a'],
+    moll: ['#dc8e62', '#c06649'],
+    station: ['#c26648', '#968079'],
+  }
+  const [tone, roof] = palette[civic] ?? [facades[id % facades.length], roofs[id % roofs.length]]
   const point = ([x, z]) => new T.Vector2(x, z)
   const tris = T.ShapeUtils.triangulateShape(
     p.map(point),
@@ -88,25 +93,29 @@ export function building({ p, h, holes = [], fronts }, id) {
         batch.quad(c, pt(l, y, d), pt(r, y, d), pt(r, y + dy, d), pt(l, y + dy, d), shade)
       }
       paint(tone, len / 2, len, 0, h, 0)
+      if (civic) continue
       band(ink, len / 2, len + 0.04, h - 0.19, 0.28, 0.19)
       band(white, len / 2, len + 0.05, h + 0.085, 0.13, 0.16)
-      if (loop !== p || len < 1.3) continue
+      if (loop !== p || len < 1.3 || blank.includes(i)) continue
       paint(dark, len / 2, len, 0.02, 0.4, 0.019)
       paint(ink, 0.05, 0.1, 0, h, 0.024)
       if (!fronts.includes(i) && len < 4) continue
       const floors = Math.max(1, Math.round(h / 3.3)),
         n = Math.max(1, Math.round(len / 3.6))
       const awning = awnings[(i + id) % awnings.length]
-      const shop = fronts.includes(i) && len > 2.6
+      const fitted = shops.some((shop) => shop.edge === i)
+      const shop = !fitted && fronts.includes(i) && len > 2.6
       for (let j = 0; j < n; j++) {
         const a = (len * (j + 0.5)) / n,
           w = Math.min((len / n) * 0.7, 2.4)
         const fh = h / floors
-        paint(ink, a, w + 0.22, 0, fh * 0.79, 0.04)
-        paint(glass, a, w - 0.07, 0.1, fh * 0.69, 0.06)
-        paint('#65a8a4', a - w * 0.22, w * 0.33, 0.56, fh * 0.5, 0.07)
-        paint(ink, a, 0.075, 0.09, fh * 0.71, 0.08)
-        paint('#fbb155', a, w * 0.93, fh * 0.66, 0.12, 0.08)
+        if (!fitted) {
+          paint(ink, a, w + 0.22, 0, fh * 0.79, 0.04)
+          paint(glass, a, w - 0.07, 0.1, fh * 0.69, 0.06)
+          paint('#65a8a4', a - w * 0.22, w * 0.33, 0.56, fh * 0.5, 0.07)
+          paint(ink, a, 0.075, 0.09, fh * 0.71, 0.08)
+          paint('#fbb155', a, w * 0.93, fh * 0.66, 0.12, 0.08)
+        }
         if (shop) {
           const y = fh * 0.77
           for (let k = 0; k < 8; k++) {
@@ -142,6 +151,7 @@ export function building({ p, h, holes = [], fronts }, id) {
       }
     }
   }
+  if (civic) return batch.mesh()
   // Clip tile seams and the occasional skylight to the real roof triangulation.
   let biggest = 0,
     vent
