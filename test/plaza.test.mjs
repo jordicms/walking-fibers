@@ -10,9 +10,11 @@ import { opening } from '../src/story.js'
 import { figureScale, sizeOf, stageFraming } from '../src/pixel/scale.js'
 
 test('Los personajes se miden en metros y siguen visibles en pantallas pequeñas', () => {
-  for (const ppm of [12, 14.4, 22, 32]) {
+  for (const ppm of [12, 14.4, 26, 32]) {
     assert.ok(Math.abs(38 * figureScale(ppm) - 1.86 * ppm) <= 0.5)
   }
+  // Near its own size, the drawing is not resized: at most a fifth away from 1.86 metres.
+  for (const ppm of [17.5, 20.4, 22, 24]) assert.equal(figureScale(ppm), 1)
   assert.equal(figureScale(8) * 38, 19)
   assert.ok(sizeOf('robe') > sizeOf('fiber'))
   assert.ok(sizeOf('kid1') < sizeOf('tu'))

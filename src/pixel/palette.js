@@ -51,16 +51,34 @@ export function nearest(r, g, b) {
   }
   return inks[best]
 }
+// The way from any colour to those inks, without steps: the table of nearest inks, blurred.
 let cube
 export function inkCube() {
   if (cube) return cube
-  const n = 32,
-    data = new Uint8Array(n * n * n * 4)
+  const n = 32
+  let data = new Float32Array(n * n * n * 4)
   for (let b = 0, i = 0; b < n; b++)
     for (let g = 0; g < n; g++)
       for (let r = 0; r < n; r++, i += 4)
         data.set([...bytes(nearest((r + 0.5) / n, (g + 0.5) / n, (b + 0.5) / n)), 255], i)
-  cube = new T.Data3DTexture(data, n, n, n)
+  const reach = 3
+  for (const step of [4, 4 * n, 4 * n * n, 4, 4 * n, 4 * n * n]) {
+    const soft = new Float32Array(data.length)
+    for (let i = 0; i < data.length; i += 4) {
+      const at = ((i / step) % n) | 0
+      let sum = 0
+      for (let k = -reach; k <= reach; k++) {
+        if (at + k < 0 || at + k >= n) continue
+        sum++
+        for (let j = 0; j < 3; j++) soft[i + j] += data[i + k * step + j]
+      }
+      for (let j = 0; j < 3; j++) soft[i + j] /= sum
+      soft[i + 3] = 255
+    }
+    data = soft
+  }
+  cube = new T.Data3DTexture(new Uint8Array(data), n, n, n)
+  cube.minFilter = cube.magFilter = T.LinearFilter
   cube.needsUpdate = true
   return cube
 }

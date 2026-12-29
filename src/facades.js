@@ -12,7 +12,9 @@ const { shops, columns, rows, civic, paintings, canopies } = city.streetscape
 const ink = '#262136',
   ivory = '#fff0c8'
 const textures = {}
+let repaint = () => {}
 export function loadSigns(changed) {
+  repaint = changed
   const loader = new T.TextureLoader(new T.LoadingManager(changed))
   for (const [name, url] of Object.entries({
     shops: storefronts,
@@ -54,24 +56,37 @@ function sign(group, text, pos, a, w, h, bg, fg, tilt = 0) {
   c.width = Math.min(768, Math.max(160, Math.ceil(w * 70)))
   c.height = Math.max(42, Math.round((c.width * h) / w))
   const ctx = c.getContext('2d')
-  if (bg) {
-    ctx.fillStyle = bg
-    ctx.fillRect(0, 0, c.width, c.height)
+  const font = '800 ' + Math.floor(c.height * (bg ? 0.94 : 1.13)) + 'px "Barlow Condensed",sans-serif'
+  const paint = () => {
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    ctx.clearRect(0, 0, c.width, c.height)
+    if (bg) {
+      ctx.fillStyle = bg
+      ctx.fillRect(0, 0, c.width, c.height)
+    }
+    ctx.fillStyle = fg
+    ctx.font = font
+    ctx.textAlign = 'center'
+    const metrics = ctx.measureText(text)
+    const top = metrics.actualBoundingBoxAscent,
+      bottom = metrics.actualBoundingBoxDescent
+    // Centre on the painted letters so accents stay inside the sign.
+    const scale = Math.min(1, (c.height * 0.88) / (top + bottom))
+    ctx.translate(c.width * 0.5, c.height * 0.5)
+    ctx.scale(1, scale)
+    ctx.fillText(text, 0, (top - bottom) / 2, c.width * 0.92)
   }
-  ctx.fillStyle = fg
-  ctx.font = '800 ' + Math.floor(c.height * (bg ? 0.94 : 1.13)) + 'px "Barlow Condensed",sans-serif'
-  ctx.textAlign = 'center'
-  const metrics = ctx.measureText(text)
-  const top = metrics.actualBoundingBoxAscent,
-    bottom = metrics.actualBoundingBoxDescent
-  // Centre on the painted letters so accents stay inside the sign.
-  const scale = Math.min(1, (c.height * 0.88) / (top + bottom))
-  ctx.translate(c.width * 0.5, c.height * 0.5)
-  ctx.scale(1, scale)
-  ctx.fillText(text, 0, (top - bottom) / 2, c.width * 0.92)
+  paint()
   const map = new T.CanvasTexture(c)
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = 4
+  // Nothing else on the page uses this font, so the first signs come before it.
+  if (!document.fonts.check(font))
+    document.fonts.load(font).then(() => {
+      paint()
+      map.needsUpdate = true
+      repaint()
+    })
   plate(group, look.sheet({ map, transparent: !bg, depthWrite: !!bg }, 'sign'), pos, a, w, h, tilt)
 }
 function beam(batch, frame, color, u, y, d, w, h, depth) {
@@ -127,7 +142,9 @@ export function streetBuilding(block, id) {
     const [back, fg, accent] = spec.colors
     plate(base, textures.shops, point(frame, 0, h * 0.5, 0.087), a, w, h, 0, slot)
     for (const s of [-1, 1]) beam(trim, frame, ink, s * (w / 2 - 0.055), 0, 0.085, 0.11, h, 0.12)
-    beam(trim, frame, ink, 0, h - 0.05, 0.23, w, 0.13, 0.43)
+    // Flush with the wall above a valance, or it would hide the top of the letters.
+    const deep = w > 2.2 ? 0.12 : 0.43
+    beam(trim, frame, ink, 0, h - 0.05, 0.015 + deep / 2, w, 0.13, deep)
     beam(trim, frame, ivory, 0, 0.03, 0.19, w, 0.12, 0.32)
     if (w > 2.2) {
       // A sloping valance remains legible from the bird's-eye camera.

@@ -6,6 +6,7 @@ import { inkCube } from './palette.js'
 import { footX, footY, hot, undead } from './sprites.js'
 import { screenVector, sin } from '../world.js'
 import { stage } from '../locations.js'
+import { fat, finer } from './scale.js'
 import * as glsl from './glsl-moderno.js'
 
 // The 16 bits as they are remembered: the same drawings and the same inks, with the light, the water,
@@ -96,6 +97,7 @@ class Modern extends Rig {
   felt = new WeakSet()
   seen = new Map()
   blow = 0
+  fine = 1
   pain = 0
   constructor(world) {
     super(world)
@@ -114,7 +116,8 @@ class Modern extends Rig {
       size: { value: new T.Vector2() },
       span: { value: new T.Vector2(sheet, sheet) },
       metre: { value: 13 },
-      rich: { value: 1 },
+      // How much finer the grid is than 13 pixels to a metre, the one that the effects were measured on.
+      fine: { value: 1 },
       squash: { value: 0.8 },
       hurt: { value: 0 },
       shake: { value: new T.Vector2() },
@@ -122,7 +125,6 @@ class Modern extends Rig {
       beam: { value: Array.from({ length: 4 }, () => new T.Vector4()) },
       beamTone: { value: Array.from({ length: 4 }, () => new T.Vector3()) },
       flip: { value: 0 },
-      which: { value: 0 },
       tInk: { value: inkCube() },
       tAtlas: { value: this.atlas.map },
       ...Object.fromEntries(
@@ -168,8 +170,6 @@ class Modern extends Rig {
       foot: 4,
       state: 4,
       rim: 4,
-      away0: 4,
-      away1: 4,
       tone: 3,
     })) {
       const a = new T.InstancedBufferAttribute(new Float32Array(many * n), n).setUsage(T.DynamicDrawUsage)
@@ -197,7 +197,7 @@ class Modern extends Rig {
       mirror: new T.WebGLRenderTarget(cols, rows, { ...float, ...near }),
       frame: new T.WebGLRenderTarget(cols, rows, { ...float, ...near }),
     })
-    for (const [i, k] of [2, 5].entries())
+    for (const [i, k] of (stop ? [2, 5] : [3, 8]).entries())
       for (const n of 'ab')
         t[n + i] = new T.WebGLRenderTarget(Math.ceil(cols / k), Math.ceil(rows / k), float)
     this.floor.canvas.width = cols
@@ -269,10 +269,9 @@ class Modern extends Rig {
       ay: Math.floor(s.height / 2),
     })
   }
-  // The two lamps that throw the longest shadows, and the edge that they light.
+  // The edge that the nearest lamp lights.
   pack(list) {
-    const d = this.data,
-      metre = this.u.metre.value
+    const d = this.data
     this.people.forEach((p, i) => {
       const [a, b, w, h] = this.atlas.slot(p.s, p.eyes)
       d.rect.setXYZW(i, p.left, p.top, p.w, p.h)
@@ -280,15 +279,13 @@ class Modern extends Rig {
       d.foot.setXYZW(i, p.x, p.y, p.z, p.foot)
       d.state.setXYZW(i, p.white, p.alpha, p.mode, p.dim)
       d.rim.setXYZW(i, 0, 0, 0, 0)
-      d.away0.setXYZW(i, 0, 0, 0, 0)
-      d.away1.setXYZW(i, 0, 0, 0, 0)
       if (p.tone) return d.tone.setXYZ(i, ...p.tone)
       if (p.mode === 1) {
         d.rim.setXYZW(i, 1, -1, 1.5, 0)
         return d.tone.setXYZ(i, 1, 0.78, 0.6)
       }
       if (p.mode) return
-      let one, two
+      let one
       for (const l of list) {
         const x = p.x - l.x,
           z = p.z - l.z,
@@ -296,20 +293,8 @@ class Modern extends Rig {
           q = Math.hypot(far, l.y * 0.5) / l.r
         if (q >= 1 || far < 0.35) continue
         const e = { x: x / far, z: z / far, far, l, k: l.k * (1 - q * q) ** 2 }
-        if (!one || e.k > one.k) {
-          two = one
-          one = e
-        } else if (!two || e.k > two.k) two = e
+        if (!one || e.k > one.k) one = e
       }
-      const tall = (p.h / metre) * 0.62
-      for (const [e, slot] of [
-        [one, d.away0],
-        [two, d.away1],
-      ])
-        if (e) {
-          const long = Math.min(tall * 1.9, (tall * e.far) / Math.max(1.2, e.l.y - tall * 0.6))
-          slot.setXYZW(i, e.x, e.z, Math.max(0.5, long), Math.min(1, e.k * 1.9) * (e === one ? 1 : 0.6))
-        }
       if (one) {
         const [u, v] = screenVector(-one.x, -one.z)
         d.rim.setXYZW(
@@ -368,7 +353,8 @@ class Modern extends Rig {
     for (const m of g.mobs) this.seen.set(m, { x: m.x, z: m.z, s: m.shown, right: m.facing })
     this.blow *= Math.exp(-this.dt * 9)
     this.pain *= Math.exp(-this.dt * 10)
-    const k = quiet ? 0 : Math.round(this.blow)
+    const f = (this.fine = finer(this.u.metre.value)),
+      k = quiet ? 0 : Math.round(this.blow * f)
     this.u.shake.value.set(k && Math.round(Math.sin(t * 91) * k), k && Math.round(Math.cos(t * 73) * k * 0.7))
     this.u.hurt.value = quiet ? 0 : this.pain
     this.waves = quiet ? [] : this.waves.filter((w) => t - w.at < w.life)
@@ -395,9 +381,9 @@ class Modern extends Rig {
         u: px * big,
         v: 0,
         h: py * big,
-        du: (u / far) * (34 + Math.random() * 40) + px * 1.6 + (Math.random() - 0.5) * 26,
+        du: (u / far) * (34 + Math.random() * 40) + px * big * 1.6 + (Math.random() - 0.5) * 26,
         dv: (v / far) * (18 + Math.random() * 22) + (Math.random() - 0.5) * 14,
-        dh: 30 + Math.random() * 75 + py * 0.6,
+        dh: 30 + Math.random() * 75 + py * 0.6 * big,
         wait: ((footY * m - py) / (footY * m)) * 0.05,
         size: Math.max(1, Math.round(k * big)),
         life: 0.35 + Math.random() * 0.65,
@@ -414,7 +400,7 @@ class Modern extends Rig {
         tone: i % 2 ? '#fff0a8' : '#f5a34a',
         u: 0,
         v: 0,
-        h: 22,
+        h: 22 * this.fine,
         du: Math.cos(a) * 90,
         dv: Math.sin(a) * 40,
         dh: 20 + Math.random() * 60,
@@ -427,15 +413,17 @@ class Modern extends Rig {
   // Shards, trails and the small life of the night, on the upper layer.
   after(g, t) {
     const { px, at } = this.api,
-      dt = this.dt
+      dt = this.dt,
+      e = fat(this.u.metre.value)
     this.bits = this.bits.filter((b) => {
       if (b.wait > 0) b.wait -= dt
       else {
+        const step = dt * this.fine
         b.life -= dt
         b.dh -= 260 * dt
-        b.u += b.du * dt
-        b.v += b.dv * dt
-        b.h += b.dh * dt
+        b.u += b.du * step
+        b.v += b.dv * step
+        b.h += b.dh * step
         if (b.h < 0) {
           b.h = 0
           b.dh *= -0.38
@@ -445,7 +433,7 @@ class Modern extends Rig {
       }
       if (b.life <= 0) return false
       const [u, v] = at(b.x, 0, b.z)
-      const s = b.life < 0.2 ? Math.max(1, b.size - 1) : b.size
+      const s = b.life < 0.2 ? Math.max(1, b.size - 1) : b.size === 1 ? e : b.size
       px(b.ember && b.life < 0.6 ? '#5fe0c6' : b.tone, u + b.u, v + b.v - b.h - s, s, s)
       return true
     })
@@ -459,7 +447,7 @@ class Modern extends Rig {
       list.forEach((p, i) => {
         if (i > list.length - 3) return
         const [u, v] = at(...p),
-          s = i > 5 ? 3 : i > 2 ? 2 : 1
+          s = (i > 5 ? 3 : i > 2 ? 2 : 1) * e
         if (i > 2 || i & 1) px(tone, u - (s >> 1), v - (s >> 1), s, s)
       })
     }
@@ -470,14 +458,14 @@ class Modern extends Rig {
     const { cols, rows } = this
     this.nearby.slice(0, 14).forEach((l, i) => {
       if (l.y < 3) return
-      for (let j = 0; j < 3; j++) {
-        const a = t * (2.1 + j * 0.7) + i * 2 + j * 2.4
+      for (let j = 0; j < 2; j++) {
+        const a = t * (1.1 + j * 0.7) + i * 2 + j * 2.4
         const [u, v] = at(
           l.x + Math.cos(a) * (0.5 + 0.3 * j),
           l.y - 0.3 + Math.sin(a * 1.7) * 0.4,
           l.z + Math.sin(a * 1.3) * 0.7,
         )
-        if (u > 0 && v > 0 && u < cols && v < rows) px((t * 14 + j) & 1 ? '#fffbe6' : '#fdcf6b', u, v)
+        if (u > 0 && v > 0 && u < cols && v < rows) px('#fdcf6b', u, v)
       }
     })
     const step = 7,
@@ -517,7 +505,7 @@ class Modern extends Rig {
     })
   }
   pace = { last: 0, sum: 0, n: 0 }
-  // Without spare power, it gives up the shadows of the lamps first and the reflections later.
+  // Without spare power, it takes bigger pixels first and gives up the reflections later.
   measure() {
     const now = performance.now(),
       { pace } = this,
@@ -526,17 +514,19 @@ class Modern extends Rig {
     if (dt > 1000) return
     pace.sum += dt
     if (++pace.n < 45) return
-    if (pace.sum / pace.n > 28) Modern.poor++
+    if (pace.sum / pace.n > 28 && Modern.poor < 2) {
+      Modern.poor++
+      Rig.coarse = true
+    }
     pace.sum = pace.n = 0
   }
   flush() {
     const { u, t, steps, world } = this,
       { renderer: r, view, stop } = world
     this.measure()
-    const level = Modern.poor + (world.light ? 1 : 0),
-      rich = level < 2
-    u.rich.value = level ? 0 : 1
+    const rich = Modern.poor < 2
     u.metre.value = (view.zoom * world.lens[0]) / (view.right - view.left) / this.block
+    u.fine.value = finer(u.metre.value)
     u.squash.value = stop ? Math.sin(stop.tilt) : sin
     u.viewProjection.value.multiplyMatrices(view.projectionMatrix, view.matrixWorldInverse)
     u.eye.value.setFromMatrixColumn(view.matrixWorld, 2)
@@ -584,10 +574,7 @@ class Modern extends Rig {
     r.clear()
     if (this.people.length) {
       this.troupe.material = steps.shadow
-      for (const n of [0, 1]) {
-        u.which.value = n
-        r.render(this.set, this.eyepiece)
-      }
+      r.render(this.set, this.eyepiece)
     }
     u.flip.value = 0
     troupe(steps.cast, t.cast)
@@ -608,7 +595,8 @@ class Modern extends Rig {
         b = t['b' + i]
       const s = steps.shrink.uniforms
       s.tMap.value = from.texture
-      s.dot1.value.set(1 / from.width, 1 / from.height)
+      const wide = from.width / a.width / 2
+      s.dot1.value.set(wide / from.width, wide / from.height)
       s.first.value = i ? 0 : 0.62
       pass(steps.shrink, a)
       const q = steps.blur.uniforms
@@ -629,25 +617,9 @@ class Modern extends Rig {
   }
 }
 
-// Leaves that move with the breeze, one pixel at a time.
-const leaves = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide })
-leaves.onBeforeCompile = (s) => {
-  s.uniforms.time = clock
-  s.vertexShader =
-    'uniform float time;\n' +
-    s.vertexShader.replace(
-      '#include <begin_vertex>',
-      `#include <begin_vertex>
-    float bend = max(position.y - 2., 0.), gust = .6 + .4 * sin(time * .31 + position.x * .05);
-    transformed.x += sin(time * 1.5 + position.x * .35 + position.z * .2) * bend * .075 * gust;
-    transformed.y += sin(time * 2.3 + position.x * 1.3 + position.z) * bend * .030 * gust;`,
-    )
-}
-
 export const moderno = {
   ...pixel,
   bunting: 3,
-  leaves,
   rig: (world) => new Modern(world),
   sprite: (kind) => moderno.album.sprites[kind],
 }

@@ -4,7 +4,7 @@ import { ids } from '../crew.js'
 import { screenVector, sin } from '../world.js'
 import { pixelSprite, twice, item, undead, W, H, footX, footY } from './sprites.js'
 import { lightAt } from './lights.js'
-import { figureScale, sizeOf, stageFraming } from './scale.js'
+import { figureScale, fat, sizeOf, stageFraming } from './scale.js'
 
 const night = '#0b0a1a',
   milk = '#fffbe6',
@@ -19,7 +19,8 @@ const warm = [1, 0.72, 0.42],
 
 // Everything below is measured in art pixels: one unit is one block on the screen.
 // `low` is a layer under the characters, where the look has one.
-let c, low, rig, world, ground, scale
+// `e` is the size of the smallest mark.
+let c, low, rig, world, ground, scale, e
 let casting = false
 function open(w) {
   world = w
@@ -33,6 +34,7 @@ function open(w) {
   rig.wipe?.()
   ground = w.stop ? Math.sin(w.stop.tilt) : sin
   scale = figureScale(metre())
+  e = fat(metre())
 }
 const at = (x, y, z) => rig.dot(world.place(x, y, z))
 // Art pixels in a metre.
@@ -47,32 +49,31 @@ function ring(tone, x, z, r, { dash = 0, thick = 1, turn = 0, y = 0 } = {}) {
     ry = rx * ground
   const n = Math.ceil(rx * 7)
   low.fillStyle = tone
+  thick *= e
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2
     if (dash && ((a + turn) * dash) % 1 > 0.6) continue
     low.fillRect(Math.round(cx + Math.cos(a) * rx), Math.round(cy + Math.sin(a) * ry), thick, thick)
   }
 }
-// Checkerboard fill, the transparency of the 16 bits.
+// Flat and see-through. In dots it would crawl over the ground at each step.
 function disc(tone, x, z, r, sparse = false) {
   if (r <= 0) return
   const [cx, cy] = at(x, 0, z),
     rx = r * metre(),
     ry = rx * ground
   low.fillStyle = tone
+  low.globalAlpha = sparse ? 0.24 : 0.46
   for (let y = -Math.floor(ry); y <= ry; y++) {
     const w = Math.floor(rx * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2)))
-    for (let u = -w; u <= w; u++) {
-      const a = cx + u,
-        b = cy + y
-      if (sparse ? (a + 2 * (b & 1)) & 3 : (a + b) & 1) continue
-      low.fillRect(a, b, 1, 1)
-    }
+    low.fillRect(cx - w, cy + y, 2 * w + 1, 1)
   }
+  low.globalAlpha = 1
 }
 function arc(tone, x, z, r, aim, half, thick = 2) {
   const n = Math.ceil(r * half * 2 * metre() * 1.4)
   c.fillStyle = tone
+  thick *= e
   for (let i = 0; i <= n; i++) {
     const a = aim - half + (2 * half * i) / n
     const [u, v] = at(x + Math.cos(a) * r, 0.7, z + Math.sin(a) * r)
@@ -82,6 +83,7 @@ function arc(tone, x, z, r, aim, half, thick = 2) {
 function stripe(tone, x, z, aim, long, thick, every = 1) {
   const n = Math.ceil(long * metre())
   c.fillStyle = tone
+  thick *= e
   for (let i = 0; i < n; i += every) {
     const k = (i / n) * long
     const [u, v] = at(x + Math.cos(aim) * k, 0, z + Math.sin(aim) * k)
@@ -90,19 +92,24 @@ function stripe(tone, x, z, aim, long, thick, every = 1) {
 }
 
 // Text without grey edges: the font is drawn once, cut at half coverage and outlined.
+// Font, size at which one of its pixels is one art pixel, height of the sheet, line of the feet.
 const texts = new Map(),
-  unit = 1400 / 75 // Font size at which one pixel of Jersey 10 is one art pixel
+  hands = [
+    ['"Jersey 10"', 1400 / 75, 22, 16],
+    ['"Jersey 15"', 1350 / 50, 32, 23],
+  ]
 function glyphs(text, tone, edge) {
-  const key = [text, tone, edge].join('|')
+  const [family, unit, high, foot] = hands[e - 1]
+  const key = [e, text, tone, edge].join('|')
   if (texts.has(key)) return texts.get(key)
   const k = document.createElement('canvas'),
     g = k.getContext('2d', { willReadFrequently: true })
-  const font = unit + 'px "Jersey 10"'
+  const font = unit + 'px ' + family
   g.font = font
   k.width = Math.ceil(g.measureText(text).width) + 4
-  k.height = 22
+  k.height = high
   g.font = font
-  g.fillText(text, 2, 16)
+  g.fillText(text, 2, foot)
   const alpha = g.getImageData(0, 0, k.width, k.height).data
   g.clearRect(0, 0, k.width, k.height)
   const each = (paint) => {
@@ -121,20 +128,20 @@ function glyphs(text, tone, edge) {
 }
 function text(words, x, y, tone = milk, edge = night) {
   const k = glyphs(words, tone, edge)
-  c.drawImage(k, Math.round(x - k.width / 2), Math.round(y - 11))
+  c.drawImage(k, Math.round(x - k.width / 2), Math.round(y - k.height / 2))
 }
 // A little window with a name, standing on (x, y).
 function sign(words, x, y) {
   const k = glyphs(words, milk),
     w = k.width + 6,
-    h = 17
+    h = e > 1 ? 25 : 17
   const a = Math.round(x - w / 2),
     b = Math.round(y - h)
   px(night, a - 1, b, w + 2, h)
   px(night, a, b - 1, w, h + 2)
   px(gold, a, b, w, h)
   px('#1f1c3f', a + 1, b + 1, w - 2, h - 2)
-  c.drawImage(k, a + 3, b - 3)
+  c.drawImage(k, a + 3, b - (e > 1 ? 4 : 3))
 }
 function put(name, x, y, z, flip = false) {
   const [u, v] = at(x, y, z)
@@ -188,11 +195,13 @@ function actor(
   } = {},
 ) {
   const [u, v] = at(x, y, z)
-  const boss = kind === 'boss' ? 2 : 1
   const k = scale * big
-  big = k / boss
   if (u < -40 * k || u > rig.cols + 40 * k || v < -8 || v > rig.rows + 48 * k) return [u, v]
   let s = pixelSprite(kind, frame, white ? 0 : shade, pose)
+  // Whoever is drawn bigger comes from the doubled drawing, which has finer corners.
+  if (k > 1.2 && s.height < 60) s = twice(s)
+  const boss = s.height > 60 ? 2 : 1
+  big = k / boss
   if (white && !rig.actor) s = flash(s)
   // Shadow
   const rx = 9 * k
@@ -211,7 +220,7 @@ function actor(
       dim: hidden ? 0.4 : 1,
       eyes: undead(kind),
     })
-    return [u, v - Math.round(hop), s]
+    return [u, v - Math.round(hop), s, big]
   }
   c.globalAlpha = alpha < 0.5 ? 0.5 : 1
   c.save()
@@ -282,7 +291,13 @@ function speaker(x, z, { broken, white, t = 0, live } = {}) {
   if (broken)
     for (let i = 0; i < 4; i++) {
       const k = (t * 0.7 + i / 4) % 1
-      px(k < 0.4 ? '#6f7fb0' : '#3a3c73', u - 4 + Math.sin(i * 5 + t) * 4, v - 26 * scale - k * 22, 3, 3)
+      px(
+        k < 0.4 ? '#6f7fb0' : '#3a3c73',
+        u + (Math.sin(i * 5 + t) - 1) * 4 * e,
+        v - 26 * scale - k * 22 * e,
+        3 * e,
+        3 * e,
+      )
     }
 }
 
@@ -292,7 +307,7 @@ function boom(f, k) {
   const modern = !!rig.actor
   if (k < (modern ? 0.16 : 0.3)) {
     const [u, v] = at(f.x, 1.1, f.z),
-      r = Math.round((f.big ? 15 : 9) * (modern ? 0.7 : 1) * (0.6 + k * 2))
+      r = Math.round((f.big ? 15 : 9) * e * (modern ? 0.7 : 1) * (0.6 + k * 2))
     for (let i = -r; i <= r; i++) {
       const w = Math.floor(Math.sqrt(r * r - i * i))
       px(k < 0.12 ? milk : gold, u - w, v + i, w * 2, 1)
@@ -306,7 +321,7 @@ function boom(f, k) {
       y = 1.2 + dt * (6.6 + (i % 3) * 1.6) - 14 * dt * dt
     if (y < 0) continue
     const [u, v] = at(f.x + Math.cos(a) * s * dt, y, f.z + Math.sin(a) * s * dt)
-    px(party[i % 5], u, v, i % 3 ? 2 : 3, 2)
+    px(party[i % 5], u, v, (i % 3 ? 2 : 3) * e, 2 * e)
   }
 }
 
@@ -395,14 +410,14 @@ export function drawGame(w, g) {
       () => {
         const shake = a.warning ? ((t * 30) & 1 ? 0.06 : -0.06) : 0
         const facing = right(a.dir)
-        const [, , s] = actor(a.kind, a.x + shake, a.z, {
+        const [, , s, big] = actor(a.kind, a.x + shake, a.z, {
           right: facing,
           hidden: roof,
           frame: a.warning ? 1 : walk(t + a.offset, 6),
           white: a.flash > t,
           shade: roof ? 2 : Math.min(level(a.x, a.z), d < 7 ? 1 : 2),
         })
-        rig.note?.(a, s, facing, (scale * sizeOf(a.kind)) / (a.kind === 'boss' ? 2 : 1))
+        rig.note?.(a, s, facing, big)
       },
     ])
   }
@@ -418,15 +433,10 @@ export function drawGame(w, g) {
         white: blink,
       })
       const [u, v] = at(p.x, 0, p.z),
-        y = v - Math.round(40 * scale) - 7 + ((t * 3) & 1)
-      px(night, u - 5, y - 1, 11, 3)
-      px(night, u - 3, y + 1, 7, 3)
-      px(night, u - 1, y + 3, 3, 3)
-      px(gold, u - 4, y, 9, 1)
-      px(gold, u - 3, y + 1, 7, 1)
-      px(gold, u - 2, y + 2, 5, 1)
-      px(gold, u - 1, y + 3, 3, 1)
-      px(gold, u, y + 4)
+        n = 1 + 3 * e,
+        y = v - Math.round(40 * scale) - 3 - n + ((t * 3) & 1)
+      for (let i = 0; i <= n; i++) px(night, u - n + i - 1, y + i - 1, 2 * (n - i) + 3, 3)
+      for (let i = 0; i <= n; i++) px(gold, u - n + i, y + i, 2 * (n - i) + 1, 1)
     },
   ])
   cast.sort((a, b) => at(a[0].x, 0, a[0].z)[1] - at(b[0].x, 0, b[0].z)[1])
@@ -444,11 +454,11 @@ export function drawGame(w, g) {
   for (const a of [...g.mobs, ...(g.phase === 'concert' ? g.speakers : [])]) {
     if (a.hp <= 0 || (a.hp >= a.max && a.kind !== 'robe') || !seen(a, 2) || w.behindRoof(a)) continue
     const [u, v] = at(a.x, 0, a.z),
-      n = a.kind === 'boss' || a.kind === 'robe' ? 34 : a.kind === 'amp' ? 20 : 14,
+      n = (a.kind === 'boss' || a.kind === 'robe' ? 34 : a.kind === 'amp' ? 20 : 14) * e,
       y = v - Math.round(40 * scale * sizeOf(a.kind)) - 3
-    px(night, u - n / 2 - 1, y - 1, n + 2, 4)
-    px('#451a33', u - n / 2, y, n, 2)
-    px(a.kind ? red : gold, u - n / 2, y, Math.max(1, Math.round((n * a.hp) / a.max)), 2)
+    px(night, u - n / 2 - 1, y - 1, n + 2, e + 3)
+    px('#451a33', u - n / 2, y, n, e + 1)
+    px(a.kind ? red : gold, u - n / 2, y, Math.max(1, Math.round((n * a.hp) / a.max)), e + 1)
   }
   for (const f of g.fx) {
     if (!f.text) continue
@@ -458,7 +468,7 @@ export function drawGame(w, g) {
     text(
       f.text,
       u,
-      v - 41 * scale - 6 - k * 16,
+      v - 41 * scale - 6 * e - k * 16 * e,
       f.type === 'damage' ? red : mint,
       f.type === 'damage' ? milk : night,
     )
@@ -467,15 +477,15 @@ export function drawGame(w, g) {
     c.fillStyle = red
     for (let i = 0; i < 9; i++) {
       const step = i < 4 ? 1 : i < 7 ? 2 : 4
-      for (let x = i % step; x < rig.cols; x += step)
-        (c.fillRect(x, i, 1, 1), c.fillRect(x, rig.rows - 1 - i, 1, 1))
-      for (let y = i % step; y < rig.rows; y += step)
-        (c.fillRect(i, y, 1, 1), c.fillRect(rig.cols - 1 - i, y, 1, 1))
+      const [w, h] = [rig.cols / e, rig.rows / e]
+      const mark = (x, y) => c.fillRect(x * e, y * e, e, e)
+      for (let x = i % step; x < w; x += step) (mark(x, i), mark(x, h - 1 - i))
+      for (let y = i % step; y < h; y += step) (mark(i, y), mark(w - 1 - i, y))
     }
   }
 }
 // What the modern look needs to draw its own things on top.
-const api = { at: (...p) => at(...p), px: (...p) => px(...p) }
+const api = { at: (...p) => at(...p), px: (tone, x, y, w = e, h = e) => px(tone, x, y, w, h) }
 // Shots, prizes and the nearest eyes light the street around them.
 function glows(g, seen) {
   const near = (list, n) => list.filter((a) => seen(a, 2)).slice(0, n)
@@ -510,8 +520,8 @@ function trail(route, t) {
     for (let k = -((far + t * 1.6) % gap); k < d; k += gap) {
       if (k < 0 || far + k < 1.3) continue
       const [u, v] = at(a.x + ((b.x - a.x) * k) / d, 0, a.z + ((b.z - a.z) * k) / d)
-      px(night, u - 2, v - 1, 5, 4)
-      px(gold, u - 1, v, 3, 2)
+      px(night, u - 2 * e, v - e, 5 * e, 4 * e)
+      px(gold, u - e, v, 3 * e, 2 * e)
       count++
     }
     far += d
@@ -551,20 +561,21 @@ function effect(f, k, t) {
   if (f.type === 'pop') boom(f, k)
   if (f.type === 'hit') {
     const [u, v] = at(f.x, 1.7, f.z),
-      r = 3 + k * 8
+      r = (3 + k * 8) * e,
+      s = k < 0.5 ? 2 * e : e
     for (let i = 0; i < 6; i++) {
       const a = i * 1.047 + f.x
-      px(i % 2 ? gold : milk, u + Math.cos(a) * r, v + Math.sin(a) * r, k < 0.5 ? 2 : 1, k < 0.5 ? 2 : 1)
+      px(i % 2 ? gold : milk, u + Math.cos(a) * r, v + Math.sin(a) * r, s, s)
     }
   }
   if (f.type === 'spark') {
     const [a, b] = at(f.x, 1.3, f.z),
       [u, v] = at(f.tx, 1.3, f.tz),
-      n = Math.max(4, Math.hypot(u - a, v - b) / 2)
+      n = Math.max(4, Math.hypot(u - a, v - b) / 2 / e)
     for (let i = 0; i <= n; i++) {
-      const j = Math.round(Math.sin(i * 1.9 + Math.floor(t * 30)) * 3)
-      px(mint, a + ((u - a) * i) / n - 1, b + ((v - b) * i) / n + j - 1, 3, 3)
-      px(milk, a + ((u - a) * i) / n, b + ((v - b) * i) / n + j, 2, 1)
+      const j = Math.round(Math.sin(i * 1.9 + Math.floor(t * 30)) * 3) * e
+      px(mint, a + ((u - a) * i) / n - 1, b + ((v - b) * i) / n + j - 1, 2 * e + 1, 2 * e + 1)
+      px(milk, a + ((u - a) * i) / n, b + ((v - b) * i) / n + j, 2 * e - 1, 2 * e - 1)
     }
   }
 }
@@ -612,7 +623,7 @@ function band(t, frontman) {
     right: false,
     frame: walk(t, 7),
     shade: 0,
-    hop: Math.max(0, Math.sin(t * 12)) * 2 * scale * (1 - f),
+    hop: Math.max(0, Math.sin(t * 12)) * 3 * scale * (1 - f),
     big: 1.15 + (sizeOf('robe') - 1.15) * f,
   })
 }
@@ -630,7 +641,7 @@ function street(g, cast, later, seen) {
           right: false,
           frame: walk(t, 6),
           shade: 0,
-          hop: free ? Math.max(0, Math.sin(t * 8)) * 4 : 0,
+          hop: free ? Math.max(0, Math.sin(t * 8)) * 6 * scale : 0,
         }),
     ])
     later.push(() => {
@@ -691,7 +702,7 @@ export function drawPerson(w, scene, a) {
     disc(gold, a.x, a.z, 0.74, true)
     ring(gold, a.x, a.z, 0.77, { dash: 1.27, turn: time })
   }
-  const hop = a.active ? Math.max(0, Math.sin(time * 9)) * 3 : 0
+  const hop = a.active ? Math.max(0, Math.sin(time * 9)) * 4 * scale : 0
   const shiver = a.bitten && (time * 20) & 1 ? 0.07 : 0
   const [u, v] = actor(a.kind, a.x + shiver, a.z, {
     right: a.side > 0,
@@ -717,7 +728,7 @@ export function drawExtras(w, scene) {
     )
     const [u, v] = at(x, 0, z)
     c.globalAlpha = 0.5
-    px(night, u - 3, v - 1, 7, 2)
+    px(night, u - 3 * e, v - e, 7 * e, 2 * e)
     c.globalAlpha = 1
     put((t * 8) & 1 ? 'ball' : 'ball2', x, 0.4 + 0.9 * Math.abs(Math.sin(t * 4.5)), z)
   }
@@ -748,8 +759,8 @@ export function tail(w, from, head) {
     [u, v] = rig.dot(head)
   const s = Math.sign(v - y) || 1,
     corners = [
-      [x - 6, y - s * 3],
-      [x + 6, y - s * 3],
+      [x - 6 * e, y - s * 3 * e],
+      [x + 6 * e, y - s * 3 * e],
       [u, v],
     ]
   const inside = (a, b) => {
@@ -764,11 +775,12 @@ export function tail(w, from, head) {
     return true
   }
   const cells = []
-  for (let b = Math.min(y - 3, v); b <= Math.max(y + 3, v); b++)
-    for (let a = Math.min(x - 6, u); a <= Math.max(x + 6, u); a++) if (inside(a, b)) cells.push([a, b])
+  for (let b = Math.min(y - 3 * e, v); b <= Math.max(y + 3 * e, v); b++)
+    for (let a = Math.min(x - 6 * e, u); a <= Math.max(x + 6 * e, u); a++)
+      if (inside(a, b)) cells.push([a, b])
   for (const [tone, r] of [
-    [night, 2],
-    [milk, 1],
+    [night, 2 * e],
+    [milk, e],
     ['#1f1c3f', 0],
   ])
     for (const [a, b] of cells) px(tone, a - r, b - r, 1 + 2 * r, 1 + 2 * r)

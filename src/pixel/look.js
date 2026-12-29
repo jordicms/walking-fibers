@@ -18,22 +18,13 @@ const swap = {
   '#75aa63': '#4f9358',
   '#b8ca57': '#8cc466',
 }
-const clean = new Set([
-  '#35295459',
-  '#43244444',
-  '#3c294a66',
-  '#39274258',
-  '#49223c28',
-  '#fffad429',
-  '#36223960',
-  '#21162d88',
-])
+const clean = new Set(['#49223c28', '#fffad429'])
 for (const c of ['#f65756', '#ffdf69', '#59d9c6', '#dd8276', '#fdf0be']) clean.add(c)
 
 export const pixel = {
   tilt: 0.94,
   sky: '#0b0a1a',
-  res: 10,
+  res: 20,
   solid: new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }),
   tint(c, shade, lit) {
     if (c === '#fff19c') return lamp

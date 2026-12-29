@@ -3,6 +3,7 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 import { screenVector, worldVector, sin } from '../world.js'
 import { inkCube } from './palette.js'
 import { lamps } from './lights.js'
+import { native } from './scale.js'
 
 const max = 26
 export const shader = {
@@ -84,6 +85,8 @@ export const shader = {
 }
 
 export class Rig {
+  // For slow computers: bigger pixels.
+  static coarse = false
   extra = []
   lens = [1, 1]
   constructor(world) {
@@ -114,9 +117,13 @@ export class Rig {
   // Size of one art pixel in CSS pixels, and everything that depends on it.
   fit(stop) {
     const { w, h, scale, renderer: r, canvas, overlay, ctx } = this.world
+    // Whole pixels of the real screen. In the street, as many as it takes for people to come out at the
+    // size they were drawn: 38 pixels for 1.86 metres.
+    const dense = devicePixelRatio || 1,
+      whole = (size) => Math.max(1, Math.round(size * dense)) / dense
     const block = stop
-      ? (stop.block?.(w, h) ?? Math.max(2, Math.round(Math.min(w, h * 1.7) / 420)))
-      : Math.min(8, Math.max(2, Math.round(scale / 13)))
+      ? (stop.block?.(w, h) ?? whole(Math.min(w, h * 1.7) / 640))
+      : whole((scale / native) * (Rig.coarse ? 1.6 : 1))
     if (block === this.block) return
     this.block = block
     const cols = (this.cols = Math.ceil(w / block / 2) * 2),
@@ -142,8 +149,8 @@ export class Rig {
       Object.assign(c.style, {
         width: this.lens[0] + 'px',
         height: this.lens[1] + 'px',
-        left: (w - this.lens[0]) / 2 + 'px',
-        top: (h - this.lens[1]) / 2 + 'px',
+        left: Math.floor(((w - this.lens[0]) / 2) * dense) / dense + 'px',
+        top: Math.floor(((h - this.lens[1]) / 2) * dense) / dense + 'px',
       })
     this.world.lastX = null
     if (!stop) this.world.setLens()

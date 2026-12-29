@@ -86,13 +86,14 @@ export class Aim {
     this.left = (w - world.w) / 2
     this.top = (h - world.h) / 2
     this.block = block
+    this.fat = world.rig.fine > 1.3 ? 2 : 1
   }
   dot(x, y, tone, size = 1) {
     const { ctx: c } = this,
       u = (x + this.left) * this.ratio,
       v = (y + this.top) * this.ratio
     if (this.block) {
-      const n = size + 1
+      const n = size + this.fat
       c.fillStyle = ink
       c.fillRect(Math.round(u) - 1, Math.round(v) - 1, n + 2, n + 2)
       c.fillStyle = tone
@@ -128,11 +129,11 @@ export class Aim {
   bar(world, p, { value, hot }) {
     const [x, y] = this.at(world, p.x, p.z),
       { ctx: c, ratio: k } = this
-    const n = (this.block ? 22 : 46 * k) | 0,
-      h = this.block ? 2 : 5 * k,
+    const n = (this.block ? 22 * this.fat : 46 * k) | 0,
+      h = this.block ? 2 * this.fat : 5 * k,
       m = this.block ? 1 : 1.5 * k
     const u = Math.round((x + this.left) * k - n / 2),
-      v = Math.round((y + this.top) * k + (this.block ? 9 : 24 * k))
+      v = Math.round((y + this.top) * k + (this.block ? 9 * this.fat : 24 * k))
     c.fillStyle = ink
     c.fillRect(u - m, v - m, n + 2 * m, h + 2 * m)
     c.fillStyle = hot ? red : gold
@@ -217,7 +218,7 @@ export class Aim {
       this.bar(world, p, gauge)
     if (this.mouse && !auto && !this.stick) {
       const { x, y } = this.mouse,
-        s = this.block || 3,
+        s = this.block * this.fat || 3,
         r = (hold ? 3 : 4) * s
       for (const [u, v] of [
         [r, 0],
