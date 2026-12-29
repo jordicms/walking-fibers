@@ -18,10 +18,10 @@ export function offerTest(run) {
   panel.scrollTop = 0
 }
 
-export function showReport(info, rows, automatic) {
+export function showReport(info, rows, automatic, idle) {
   $('testIntro').hidden = true
   $('testReport').hidden = false
-  $('testKind').textContent = automatic ? 'Prueba local' : 'Partida'
+  $('testKind').textContent = idle ? 'Reposo · ' + idle + ' FPS' : automatic ? 'Prueba local' : 'Partida'
   $('testTitle').textContent = rows.length ? 'Rendimiento' : 'Faltan datos'
   $('closeTest').textContent = automatic ? 'Volver al menú' : 'Cerrar'
   const table = $('testRows')
@@ -30,7 +30,7 @@ export function showReport(info, rows, automatic) {
     const row = table.insertRow()
     for (const text of [r.stage, r.profile, r.fps, r.p95, r.stalls]) row.insertCell().textContent = text
   }
-  const text = reportText(info, rows)
+  const text = reportText(info, rows, idle)
   const raw = $('rawReport')
   raw.hidden = true
   raw.value = text

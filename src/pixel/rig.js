@@ -4,7 +4,7 @@ import { screenVector, worldVector, sin } from '../world.js'
 import { inkCube } from './palette.js'
 import { lamps } from './lights.js'
 import { native } from './scale.js'
-import { quality } from './quality.js'
+import { AdaptiveQuality } from './quality.js'
 
 const max = 26
 export const shader = {
@@ -86,15 +86,16 @@ export const shader = {
 }
 
 export class Rig {
-  pressure = 0
+  cityDirty = true
   testProfile = null
   get profile() {
-    return this.testProfile ?? quality(this.world.light, this.pressure)
+    return this.testProfile ?? this.quality.current
   }
   extra = []
   lens = [1, 1]
   constructor(world) {
     this.world = world
+    this.quality = new AdaptiveQuality(world.light)
     this.pass = new T.ShaderMaterial({
       ...shader,
       depthTest: false,
@@ -130,6 +131,7 @@ export class Rig {
       : whole((scale / native) * (this.profile.coarse ? 1.6 : 1))
     if (block === this.block) return
     this.block = block
+    this.cityDirty = true
     const cols = (this.cols = Math.ceil(w / block / 2) * 2),
       rows = (this.rows = Math.ceil(h / block / 2) * 2)
     this.lens = [cols * block, rows * block]
@@ -184,6 +186,10 @@ export class Rig {
   }
   begin(x = this.world.x, z = this.world.z, reach = 34) {
     this.extra.length = 0
+    if (x === this.lampX && z === this.lampZ && reach === this.lampReach) return
+    this.lampX = x
+    this.lampZ = z
+    this.lampReach = reach
     // Most lamps are outside the street on screen. Only sort the nearby ones.
     const near = []
     for (const l of lamps) {
@@ -198,7 +204,19 @@ export class Rig {
   render(time = 0) {
     const { renderer: r, scene, view } = this.world
     const u = this.pass.uniforms
-    const list = this.lights
+    u.time.value = time
+    // The target holds only the unlit buildings, road and depth. Lighting,
+    // characters, particles and shadows are composited again every frame.
+    if (this.cityDirty) {
+      u.inverseView.value.multiplyMatrices(view.matrixWorld, view.projectionMatrixInverse)
+      r.setRenderTarget(this.target)
+      r.render(scene, view)
+      this.cityDirty = false
+    }
+    this.develop(r, this.lights)
+  }
+  develop(r, list) {
+    const u = this.pass.uniforms
     for (let i = 0; i < max; i++) {
       const l = list[i]
       if (!l) {
@@ -208,14 +226,6 @@ export class Rig {
       u.lamp.value[i].set(l.x, l.y, l.z, l.r)
       u.glow.value[i].set(l.c[0] * l.k, l.c[1] * l.k, l.c[2] * l.k)
     }
-    u.time.value = time
-    u.inverseView.value.multiplyMatrices(view.matrixWorld, view.projectionMatrixInverse)
-    r.setRenderTarget(this.target)
-    r.clear()
-    r.render(scene, view)
-    this.develop(r)
-  }
-  develop(r) {
     r.setRenderTarget(null)
     this.quad.render(r)
   }

@@ -169,16 +169,20 @@ export class World {
     this.canvas = canvas
     this.overlay = overlay
     this.ctx = overlay.getContext('2d')
-    const gl = canvas.getContext('webgl2', { alpha: false, antialias: true })
-    this.renderer = new T.WebGLRenderer({ canvas, context: gl, antialias: true })
+    // The only draw to the screen is a full-screen pixel grid. All geometry
+    // goes to a separate texture, so multisampling the screen adds no detail.
+    const gl = canvas.getContext('webgl2', { alpha: false, antialias: false })
+    this.renderer = new T.WebGLRenderer({ canvas, context: gl })
     this.renderer.setClearColor(look.sky)
     // The rig lights the scene and develops the picture, actors included.
     this.rig = look.rig(this)
     this.scene.add(plazaFurniture())
-    loadSigns(() => {
+    const refresh = () => {
       this.lastX = null
       if (this.stop) this.visit(this.stop)
-    })
+    }
+    loadSigns(refresh)
+    canvas.addEventListener('webglcontextrestored', refresh)
     for (const { points, h, make } of look.furniture()) this.entries.push(entry(points, h, make, true))
     for (const point of [...city.trees, ...palms]) {
       const [x, z, r] = point
@@ -279,6 +283,7 @@ export class World {
     this.z = hero.z - pan * S
     this.rig.snap(stop)
     if (this.x === this.lastX && this.z === this.lastZ) return
+    this.rig.cityDirty = true
     const [u, v] = screenVector(this.x, this.z)
     this.lastX = this.x
     this.lastZ = this.z

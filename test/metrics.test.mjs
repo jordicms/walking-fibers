@@ -1,20 +1,52 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Recording, reportText, summarize } from '../src/metrics.js'
+import { Recording, idleRate, reportText, summarize } from '../src/metrics.js'
 import { Replay, passes, sampleTime, warmup } from '../src/benchmark.js'
-import { economy, hd, light, quality } from '../src/pixel/quality.js'
+import { AdaptiveQuality, economy, hd, light } from '../src/pixel/quality.js'
 
-test('El modo ligero quita los reflejos antes de reducir la resolución', () => {
-  assert.equal(quality(false, 0), hd)
-  assert.equal(quality(true, 0), light)
-  assert.equal(light.reflections, false)
-  assert.equal(light.coarse, false)
-  assert.equal(quality(false, 1).coarse, true)
-  assert.equal(quality(false, 1).reflections, true)
-  assert.equal(quality(false, 2), economy)
-  assert.equal(quality(true, 1), economy)
-  assert.equal(economy.reflections, false)
-  assert.equal(economy.coarse, true)
+test('A 30 FPS estables se conserva la imagen en HD y Ligero, incluso con un tirón aislado', () => {
+  for (const mode of [hd, light]) {
+    const quality = new AdaptiveQuality(mode === light)
+    for (let i = 0; i < 360; i++) {
+      quality.sample(i === 80 ? 67 : [33, 33, 34][i % 3])
+      assert.equal(quality.current, mode)
+    }
+  }
+})
+
+test('Ante caídas repetidas se quitan los reflejos antes de bajar la resolución', () => {
+  const q = new AdaptiveQuality(false)
+  // Ten intervals out of every hundred miss a frame at 30 Hz.
+  for (let i = 0; i < 45; i++) q.sample(i % 10 === 0 ? 50 : 33)
+  assert.equal(q.current, light)
+  assert.equal(q.current.coarse, false)
+  assert.equal(q.current.reflections, false)
+  for (let i = 0; i < 40; i++) q.sample(42)
+  assert.equal(q.current, economy)
+  assert.equal(q.current.coarse, true)
+  q.cut()
+  for (let i = 0; i < 80; i++) q.sample(16)
+  assert.equal(q.current, economy)
+  for (let i = 0; i < 300; i++) q.sample(16)
+  assert.equal(q.current, light)
+  for (let i = 0; i < 380; i++) q.sample(16)
+  assert.equal(q.current, hd)
+  q.reset(true)
+  for (let i = 0; i < 40; i++) q.sample(50)
+  assert.equal(q.current, economy)
+  q.cut()
+  for (let i = 0; i < 800; i++) q.sample(16)
+  assert.equal(q.current, light)
+})
+
+test('La referencia de Safari se mide sin mezclarla con las seis peleas', () => {
+  for (const hz of [30, 60, 120]) {
+    const timestamps = Array.from({ length: 1 + hz * 0.8 }, (_, i) => 500 + Math.round((i * 1000) / hz))
+    assert.equal(idleRate(timestamps), hz)
+  }
+  assert.equal(idleRate([0, 40]), null)
+  assert.match(reportText('Automática', [], 30), /Navegador en reposo · 30 FPS/)
+  assert.doesNotMatch(reportText('Partida', []), /reposo/)
 })
 
 test('El informe calcula FPS sobre el tiempo total y deja los datos ausentes sin estimar', () => {

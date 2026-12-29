@@ -20,7 +20,7 @@ import { tour, stationStop } from './tour.js'
 import { west, north, east, south } from './navigation.js'
 import { seeded } from './paving.js'
 import { Replay, passes, sampleTime, warmup } from './benchmark.js'
-import { Recording, deviceInfo } from './metrics.js'
+import { Recording, deviceInfo, idleRate } from './metrics.js'
 import { offerTest, showReport } from './meter.js'
 
 wear(moderno)
@@ -150,7 +150,10 @@ function resetInput() {
   $('stick').hidden = true
 }
 function show(next, title = '', content = '', style = '') {
-  if (view === 'playing') recording?.cut()
+  if (view === 'playing') {
+    recording?.cut()
+    world.rig.quality.cut()
+  }
   view = next
   document.body.dataset.view = view
   const walking = view === 'tour'
@@ -230,6 +233,7 @@ function rehearse() {
   story(true)
 }
 function menu() {
+  world.rig.quality.reset(stats.light)
   if (view === 'tour') {
     world.stop = null
     tourHash()
@@ -670,6 +674,7 @@ function pause() {
   $('light').setAttribute('aria-pressed', String(stats.light))
   $('light').onclick = () => {
     stats.light = world.light = !stats.light
+    world.rig.quality.reset(stats.light)
     save()
     world.resize()
     paint()
@@ -982,6 +987,7 @@ window.addEventListener('resize', () => {
     return
   }
   recording?.cut()
+  world.rig.quality.cut()
   if (view === 'tour') {
     world.resize()
     world.visit(tour[visiting])
@@ -1093,13 +1099,14 @@ function finishRecording() {
 }
 function runPass(index) {
   const replay = new Replay(passes[index])
-  trial = { index, replay, first: recording.frames.length }
+  const label = index + 1 + '/' + passes.length + ' · ' + replay.pass.stage + ' · ' + replay.pass.profile.name
+  trial = { index, replay, first: recording.frames.length, label }
   game = replay.game
   world.rig.testProfile = replay.pass.profile
   updateAt = 0
   dressArm()
-  $('passName').textContent =
-    index + 1 + '/' + passes.length + ' · ' + replay.pass.stage + ' · ' + replay.pass.profile.name
+  if (index === 0) trial.idle = []
+  $('passName').textContent = trial.idle ? 'Navegador en reposo' : label
   paint()
 }
 function startBenchmark() {
@@ -1109,16 +1116,17 @@ function startBenchmark() {
   runPass(0)
   show('benchmark')
   $('testHUD').hidden = false
-  $('passTime').textContent = '30 s'
+  $('passTime').textContent = '31 s'
   $('passProgress').style.width = '0%'
 }
 function stopBenchmark(completed = false) {
+  const idle = recording.idle
   const rows = recording.finish()
   trial = recording = null
   world.rig.testProfile = null
   $('testHUD').hidden = true
   menu()
-  if (completed) showReport(measurementInfo, rows, true)
+  if (completed) showReport(measurementInfo, rows, true, idle)
 }
 function testFrame(now) {
   if (document.hidden) return
@@ -1126,6 +1134,16 @@ function testFrame(now) {
   const length = warmup + sampleTime
   trial.start ??= now
   let elapsed = now - trial.start
+  if (trial.idle) {
+    // Let the first frame settle, then count callbacks with no simulation or drawing.
+    if (elapsed >= 200) trial.idle.push(now)
+    if (elapsed < 1000) return
+    recording.idle = idleRate(trial.idle)
+    trial.idle = null
+    $('passName').textContent = trial.label
+    trial.start = now
+    elapsed = 0
+  }
   recording.tick(now)
   if (elapsed >= warmup) {
     // Slow first frames and shader compilation must not shorten the sample.
@@ -1177,6 +1195,7 @@ function loop(now) {
     if (!$('performancePanel').open || world.stop?.id !== 'title' || world.lastX == null)
       look.drawMenu(world, now / 1000, stats.selected)
   } else if (view === 'playing') {
+    world.rig.quality.sample(now - prevTime)
     if (recording) {
       recording.tick(now)
       recording.start(now, sceneNames[game.phase] ?? 'Supervivencia', world.rig.profile.name)

@@ -1,6 +1,14 @@
 const round = (value) => Math.round(value * 10) / 10
 const percentile = (sorted, p) => (sorted.length ? round(sorted[Math.ceil(sorted.length * p) - 1]) : null)
 
+// requestAnimationFrame with the first picture held still. This is the rate
+// offered to this page by the browser, not the physical refresh rate.
+export function idleRate(timestamps) {
+  if (timestamps.length < 8) return null
+  const duration = timestamps.at(-1) - timestamps[0]
+  return duration > 0 ? round(((timestamps.length - 1) * 1000) / duration) : null
+}
+
 // One sample represents the interval until the next animation frame. Keep the
 // unclamped interval: the simulation limits its catch-up to 120 ms after a hitch.
 export function summarize(frames) {
@@ -169,10 +177,11 @@ export function deviceInfo() {
   return [platform, browser, innerWidth + 'x' + innerHeight, 'DPR ' + round(devicePixelRatio)].join(' · ')
 }
 
-export function reportText(info, rows) {
+export function reportText(info, rows, idle) {
   const ms = (v) => (v == null ? 'n/d' : v)
   return [
-    'Walking Fibers · Rendimiento 1 · ' + info,
+    'Walking Fibers · Rendimiento 2 · ' + info,
+    ...(idle === undefined ? [] : ['Navegador en reposo · ' + ms(idle) + ' FPS']),
     'Tiempos en ms. Intervalos p50/p95/p99. Lógica, dibujo JS, GPU y espera táctil p95. Entre paréntesis, muestras.',
     ...rows.map((r) =>
       [

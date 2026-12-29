@@ -284,26 +284,34 @@ class Modern extends Rig {
         return d.tone.setXYZ(i, 1, 0.78, 0.6)
       }
       if (p.mode) return
-      let one
+      let one,
+        strength = 0
       for (const l of list) {
         const x = p.x - l.x,
           z = p.z - l.z,
-          far = Math.hypot(x, z),
-          q = Math.hypot(far, l.y * 0.5) / l.r
-        if (q >= 1 || far < 0.35) continue
-        const e = { x: x / far, z: z / far, far, l, k: l.k * (1 - q * q) ** 2 }
-        if (!one || e.k > one.k) one = e
+          far2 = x * x + z * z,
+          q2 = (far2 + l.y * l.y * 0.25) / (l.r * l.r)
+        if (q2 >= 1 || far2 < 0.35 * 0.35) continue
+        const k = l.k * (1 - q2) ** 2
+        if (k > strength) {
+          strength = k
+          one = l
+        }
       }
       if (one) {
-        const [u, v] = screenVector(-one.x, -one.z)
+        // Only the strongest light needs a normalized direction.
+        const x = one.x - p.x,
+          z = one.z - p.z,
+          far = Math.sqrt(x * x + z * z)
+        const [u, v] = screenVector(x / far, z / far)
         d.rim.setXYZW(
           i,
           Math.sign(Math.round(u * 1.4)),
           Math.sign(Math.round(v * 1.4)) || -1,
-          Math.min(1.6, one.k * 2.2),
+          Math.min(1.6, strength * 2.2),
           0,
         )
-        d.tone.setXYZ(i, ...one.l.c)
+        d.tone.setXYZ(i, ...one.c)
       }
     })
     this.geo.instanceCount = this.people.length
@@ -494,30 +502,14 @@ class Modern extends Rig {
     clock.value = time
     super.render(time)
   }
-  develop() {
-    this.shown = this.lights
+  develop(renderer, list) {
+    this.shown = list
     if (this.waiting) return
     this.waiting = true
     queueMicrotask(() => {
       this.waiting = false
       this.flush()
     })
-  }
-  pace = { last: 0, sum: 0, n: 0 }
-  // Without spare power, it takes bigger pixels first and gives up the reflections later.
-  measure() {
-    const now = performance.now(),
-      { pace } = this,
-      dt = now - pace.last
-    pace.last = now
-    if (this.testProfile || this.world.stop || dt > 1000) {
-      pace.sum = pace.n = 0
-      return
-    }
-    pace.sum += dt
-    if (++pace.n < 45) return
-    if (pace.sum / pace.n > 28 && this.pressure < 2) this.pressure++
-    pace.sum = pace.n = 0
   }
   flush() {
     const { u, t, steps, world } = this,
@@ -612,7 +604,6 @@ class Modern extends Rig {
     r.autoClear = auto
     r.setClearColor(back, solid)
     this.wipe()
-    this.measure()
   }
 }
 
