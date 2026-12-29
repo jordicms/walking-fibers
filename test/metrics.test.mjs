@@ -39,6 +39,15 @@ test('Ante caídas repetidas se quitan los reflejos antes de bajar la resolució
   assert.equal(q.current, light)
 })
 
+test('Un bloqueo largo no reduce el detalle, pero un atasco sostenido activa el ahorro', () => {
+  const q = new AdaptiveQuality(true)
+  q.sample(1100)
+  for (let i = 0; i < 38; i++) q.sample(33)
+  assert.equal(q.current, light)
+  for (let i = 0; i < 6; i++) q.sample(260)
+  assert.equal(q.current, economy)
+})
+
 test('La referencia de Safari se mide sin mezclarla con las seis peleas', () => {
   for (const hz of [30, 60, 120]) {
     const timestamps = Array.from({ length: 1 + hz * 0.8 }, (_, i) => 500 + Math.round((i * 1000) / hz))

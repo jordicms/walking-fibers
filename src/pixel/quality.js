@@ -23,9 +23,9 @@ export class AdaptiveQuality {
     this.frames++
     if (ms >= 38) this.late++
     // A single long stall (e.g. loading a new street) cannot decide the quality.
-    this.elapsed += Math.min(100, ms)
+    this.elapsed += Math.min(250, ms)
     if (this.elapsed < 1500) return
-    if (this.late >= this.frames * 0.1) {
+    if (this.late >= Math.max(3, this.frames * 0.1)) {
       this.current = this.current === hd ? light : economy
       this.fastWindows = 0
     } else if (this.elapsed / this.frames < 22 && this.late <= 1) {

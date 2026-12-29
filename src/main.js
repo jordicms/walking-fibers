@@ -982,6 +982,7 @@ window.addEventListener('resize', () => {
   if (trial) {
     if (innerWidth !== world.w || innerHeight !== world.h) {
       recording.finish()
+      world.resize()
       startBenchmark()
     }
     return
@@ -1105,13 +1106,18 @@ function runPass(index) {
   world.rig.testProfile = replay.pass.profile
   updateAt = 0
   dressArm()
-  if (index === 0) trial.idle = []
-  $('passName').textContent = trial.idle ? 'Navegador en reposo' : label
-  paint()
+  if (index === 0) {
+    // Keep the existing picture. Loading the street or compiling shaders
+    // before the reference can keep the GPU busy for the whole measurement.
+    trial.idle = []
+    $('passName').textContent = 'Navegador en reposo'
+  } else {
+    $('passName').textContent = label
+    paint()
+  }
 }
 function startBenchmark() {
   world.orient(terraceAngle)
-  world.resize()
   startRecording(true)
   runPass(0)
   show('benchmark')
@@ -1135,14 +1141,17 @@ function testFrame(now) {
   trial.start ??= now
   let elapsed = now - trial.start
   if (trial.idle) {
-    // Let the first frame settle, then count callbacks with no simulation or drawing.
-    if (elapsed >= 200) trial.idle.push(now)
-    if (elapsed < 1000) return
+    // Give the dialog time to close, then measure a full 800 ms in the foreground.
+    if (elapsed < 200) return
+    trial.idle.push(now)
+    if (now - trial.idle[0] < 800) return
     recording.idle = idleRate(trial.idle)
     trial.idle = null
     $('passName').textContent = trial.label
-    trial.start = now
-    elapsed = 0
+    world.resize()
+    paint()
+    trial.start = null
+    return
   }
   recording.tick(now)
   if (elapsed >= warmup) {
