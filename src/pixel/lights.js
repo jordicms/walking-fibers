@@ -6,7 +6,7 @@ import { walkable } from '../navigation.js'
 const sodium = new T.Color('#ff9a3c').toArray(),
   shop = new T.Color('#ffd79a').toArray()
 // Street lamps every few metres on alternate kerbs, wherever there is room to stand.
-const posts = []
+export const posts = []
 for (const { p, w, kind } of city.roads) {
   if (['footway', 'path', 'steps'].includes(kind)) continue
   let next = 6,

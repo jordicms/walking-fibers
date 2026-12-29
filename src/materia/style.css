@@ -62,7 +62,7 @@ html[data-look='lana'] {
   background: #22385f;
 }
 /* Oil: gallery labels and a gilt frame */
-[data-look='oleo'] :is(.big, .square, .cut, .choice, .tag, .condition, .looks, .looks button, #grid button),
+[data-look='oleo'] :is(.big, .square, .cut, .choice, .tag, .condition, #grid button),
 [data-look='oleo'] :is(#dash, #roster, #walk, #skip, #location, #objective, #zone, #talking, #steps, #radar) {
   border-radius: 3px;
 }
@@ -101,7 +101,7 @@ html[data-look='lana'] {
     0 24px 60px #17142e99;
 }
 /* Tiles */
-[data-look='trencadis'] :is(.looks button, #grid button, .portrait) {
+[data-look='trencadis'] :is(#grid button, .portrait) {
   border-radius: 5px;
 }
 [data-look='trencadis']
@@ -110,7 +110,6 @@ html[data-look='lana'] {
     .square,
     .cut,
     .choice,
-    .looks,
     #roster,
     #talking,
     #steps,
@@ -148,7 +147,6 @@ html[data-look='lana'] {
     .square,
     .cut,
     .choice,
-    .looks,
     #roster,
     #talking,
     #steps,

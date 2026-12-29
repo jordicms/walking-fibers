@@ -215,7 +215,9 @@ export class Rig {
     if (++pace.n < 30) return
     const slow = pace.sum / pace.n > 28
     pace.sum = pace.n = 0
-    if (!slow || this.level === 2) return
+    if (slow && this.level < 2) this.slower()
+  }
+  slower() {
     worse++
     this.resize(this.ratio)
   }

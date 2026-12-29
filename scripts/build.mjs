@@ -9,7 +9,7 @@ const css = await build({
 const js = await build({
   ...args,
   entryPoints: ['src/main.js'],
-  loader: { '.webp': 'dataurl', '.mp3': 'dataurl', '.bin': 'binary' },
+  loader: { '.webp': 'dataurl', '.jpg': 'dataurl', '.mp3': 'dataurl', '.bin': 'binary' },
 })
 const licenses = await Promise.all(
   [
@@ -27,6 +27,14 @@ const licenses = await Promise.all(
     '@fontsource/elsie-swash-caps',
     '@fontsource/federo',
     '@fontsource/dynapuff',
+    '@fontsource/grenze-gotisch',
+    '@fontsource/almendra',
+    '@fontsource/chakra-petch',
+    '@fontsource/caesar-dressing',
+    '@fontsource/knewave',
+    '@fontsource/patrick-hand',
+    '@fontsource/silkscreen',
+    '@fontsource/press-start-2p',
   ].map(async (name) => name + '\n' + (await readFile('node_modules/' + name + '/LICENSE', 'utf8'))),
 )
 const source = await readFile('index.html', 'utf8')

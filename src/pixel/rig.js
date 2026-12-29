@@ -5,7 +5,7 @@ import { inkCube } from './palette.js'
 import { lamps } from './lights.js'
 
 const max = 26
-const shader = {
+export const shader = {
   vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 1., 1.); }',
   fragmentShader: `
     varying vec2 v;
@@ -205,6 +205,9 @@ export class Rig {
     r.setRenderTarget(this.target)
     r.clear()
     r.render(scene, view)
+    this.develop(r)
+  }
+  develop(r) {
     r.setRenderTarget(null)
     this.quad.render(r)
   }

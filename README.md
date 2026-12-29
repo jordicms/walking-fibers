@@ -18,43 +18,47 @@ En el [escenario de El Corb](https://jordicms.github.io/walking-fibers/#conciert
 
 Abre el selector de la portada para ver las armas y los retos de los nueve personajes. Los retratos en sombra se iluminan al conseguirlos. Las mejoras del arma duran una partida. Los rescates, los personajes y los récords se guardan en el navegador y en el dispositivo donde juegas.
 
-| Personaje | Ataque inicial | Cómo se une |
-| --- | --- | --- |
-| Tú | Píxeles teledirigidos que perforan | Desde el principio |
-| Fede | Un balón que rebota entre los enemigos | Rescátalo en El Corb |
-| David, el Guapi | Disparo frontal de alto daño e impulso rápido | Gana en menos de un minuto |
-| Rafa | Grito en abanico con empujón | Gana con al menos 30 bajas |
-| Nico | Arpón que atraviesa y tira de los enemigos | Reservado para el futuro capítulo de la playa |
-| Migue | Piezas explosivas a la espalda | Gana tras mejorar dos veces el arma inicial |
-| Javier | Una pizza que corta a la ida y a la vuelta | Gana con dos personajes distintos |
-| Carlos | Descarga eléctrica en cadena | Gana con dos vinilos en órbita |
-| Pepe | Naranjas explosivas contra el grupo más lejano | Gana tres veces |
+| Personaje       | Ataque inicial                                 | Cómo se une                                   |
+| --------------- | ---------------------------------------------- | --------------------------------------------- |
+| Tú              | Píxeles teledirigidos que perforan             | Desde el principio                            |
+| Fede            | Un balón que rebota entre los enemigos         | Rescátalo en El Corb                          |
+| David, el Guapi | Disparo frontal de alto daño e impulso rápido  | Gana en menos de un minuto                    |
+| Rafa            | Grito en abanico con empujón                   | Gana con al menos 30 bajas                    |
+| Nico            | Arpón que atraviesa y tira de los enemigos     | Reservado para el futuro capítulo de la playa |
+| Migue           | Piezas explosivas a la espalda                 | Gana tras mejorar dos veces el arma inicial   |
+| Javier          | Una pizza que corta a la ida y a la vuelta     | Gana con dos personajes distintos             |
+| Carlos          | Descarga eléctrica en cadena                   | Gana con dos vinilos en órbita                |
+| Pepe            | Naranjas explosivas contra el grupo más lejano | Gana tres veces                               |
 
 En el móvil, **Modo ligero** viene activado en pantallas táctiles. Puedes cambiarlo desde **Pausa**. El modo reduce la resolución de la ciudad y reutiliza el último dibujo de las calles durante los desplazamientos cortos.
 
 ## Estéticas
 
-El mismo juego se puede ver de seis maneras. Se eligen en la portada o en **Pausa**, también a mitad de partida, y el navegador recuerda la última.
+El mismo juego se puede ver de trece maneras. Se eligen con el botón **Estética** de la portada o de **Pausa**, también a mitad de partida, y el navegador recuerda la última. Se puede enlazar cada una añadiendo su nombre a la dirección, como en `#averno`.
 
-| Maqueta | 16 bits |
-| --- | --- |
-| ![Persecución en El Campanar como una maqueta soleada, con muñecos y casas de cartón](docs/maqueta.jpg) | ![La misma plaza de noche en pixel art, con farolas y ventanas encendidas](docs/16bits.jpg) |
+|                                                                                                         |                                                                                                             |                                                                                                     |
+| ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| ![La plaza del Campanar en la estética Cómic](docs/looks/comic.jpg)<br>**Cómic** · `#comic`             | ![La plaza del Campanar en la estética Maqueta](docs/looks/maqueta.jpg)<br>**Maqueta** · `#maqueta`         | ![La plaza del Campanar en la estética 16 bits](docs/looks/pixel.jpg)<br>**16 bits** · `#pixel`     |
+| ![La plaza del Campanar en la estética Óleo](docs/looks/oleo.jpg)<br>**Óleo** · `#oleo`                 | ![La plaza del Campanar en la estética Trencadís](docs/looks/trencadis.jpg)<br>**Trencadís** · `#trencadis` | ![La plaza del Campanar en la estética Lana](docs/looks/lana.jpg)<br>**Lana** · `#lana`             |
+| ![La plaza del Campanar en la estética Averno](docs/looks/averno.jpg)<br>**Averno** · `#averno`         | ![La plaza del Campanar en la estética Aventura](docs/looks/aventura.jpg)<br>**Aventura** · `#aventura`     | ![La plaza del Campanar en la estética Ciberpunk](docs/looks/ciber.jpg)<br>**Ciberpunk** · `#ciber` |
+| ![La plaza del Campanar en la estética Inframundo](docs/looks/olimpo.jpg)<br>**Inframundo** · `#olimpo` | ![La plaza del Campanar en la estética Viñeta](docs/looks/tinta.jpg)<br>**Viñeta** · `#tinta`               | ![La plaza del Campanar en la estética Deriva](docs/looks/deriva.jpg)<br>**Deriva** · `#deriva`     |
+| ![La plaza del Campanar en la estética Neón](docs/looks/neon.jpg)<br>**Neón** · `#neon`                 |                                                                                                             |                                                                                                     |
 
-| **Óleo** | **Trencadís** |
-| ![La plaza pintada a pinceladas gruesas, con sombras violetas](docs/oleo.jpg) | ![La plaza hecha de azulejo roto, con tejados azul cobalto y turquesa](docs/trencadis.jpg) |
-| **Lana** | |
-| ![La plaza tejida a punto, con tejados granates](docs/lana.jpg) | |
-
-- **Maqueta** es un Benicàssim en miniatura, a pleno sol. Los personajes son muñecos 3D con sombra propia. Si el equipo no llega a 35 imágenes por segundo, baja la calidad sola.
-- **16 bits** pasa la ciudad a una paleta de 54 colores, con el píxel a la vista. Es de noche: alumbran las farolas, los escaparates y las ventanas.
-- **Óleo** repinta cada imagen con miles de pinceladas que siguen las formas, a la manera de Sorolla.
-- **Trencadís** hace la ciudad con teselas de azulejo roto. Los personajes son de porcelana.
-- **Lana** teje la ciudad a punto de media. En la portada, el cielo es un jersey con calaveras y palmeras.
 - **Cómic** es la original.
+- **Maqueta** es un Benicàssim en miniatura, a pleno sol, con muñecos 3D.
+- **16 bits** pasa la ciudad a una paleta de 54 colores, de noche y con farolas.
+- **Óleo**, **Trencadís** y **Lana** rehacen la maqueta con pinceladas, azulejo roto y punto de media.
+- **Averno** es fantasía oscura: luna, antorchas, lápidas y una esfera de vida.
+- **Aventura** es fantasía clásica de mesa, con piedra, sol bajo e interfaz de pergamino.
+- **Ciberpunk** añade lluvia, charcos que reflejan y rótulos de neón.
+- **Inframundo** usa tinta negra gruesa, rojos y verdes, y oro.
+- **Viñeta** es un cómic de rotulador, con tramas en las sombras.
+- **Deriva** es pixel art de ruinas, en magenta y turquesa, con capas.
+- **Neón** es pixel art de alto contraste: solo quedan los contornos encendidos.
 
-Se puede enlazar cada una con `#maqueta`, `#pixel`, `#oleo`, `#trencadis`, `#lana` o `#comic`.
+Si el equipo no llega a 35 imágenes por segundo, las estéticas 3D bajan la calidad solas.
 
-[src/look.js](src/look.js) define qué decide una estética: los colores de los materiales, la inclinación de la cámara, el dibujo de los personajes y los efectos. Las nuevas están en [src/maqueta](src/maqueta), [src/pixel](src/pixel) y [src/materia](src/materia). Las tres de `materia` parten de la maqueta. Las piezas se colocan en metros sobre el plano de la imagen, así que se quedan pegadas a la calle al correr. Los personajes, los rótulos y las señales de peligro usan piezas más finas para que se lean. Las reglas del juego no dependen de ella.
+[src/look.js](src/look.js) define qué decide una estética: los colores de los materiales, la inclinación de la cámara, el dibujo de los personajes y los efectos. Las nuevas están en [src/maqueta](src/maqueta), [src/pixel](src/pixel), [src/materia](src/materia) y [src/cine](src/cine). Las tres de `materia` parten de la maqueta. Las cinco de `cine` comparten motor de luces y personajes con esqueleto. **Deriva** y **Neón** están en [src/pixel/variantes.js](src/pixel/variantes.js). `node scripts/miniaturas.mjs` rehace las imágenes de la galería. Las piezas se colocan en metros sobre el plano de la imagen, así que se quedan pegadas a la calle al correr. Los personajes, los rótulos y las señales de peligro usan piezas más finas para que se lean. Las reglas del juego no dependen de ella.
 
 ## Jugar en local
 
@@ -69,26 +73,26 @@ npm start
 
 Para jugar sin servidor, `npm run build` genera **dist/index.html**. Puedes cambiarle el nombre y llevártelo en un solo archivo. Incluye la ciudad, los personajes, la música, los efectos y las fuentes. La primera instalación de npm necesita conexión. El servidor admite las variables `HOST` y `PORT`.
 
-| Acción | Teclado | Pantalla táctil |
-| --- | --- | --- |
-| Moverse | WASD o flechas | Arrastra desde cualquier punto de la calle |
-| Esquivar | Espacio | Doble flecha amarilla |
-| Plano | M | Toca el radar o el mapa |
-| Marcar ruta en Supervivencia | 1 a 4 para las paradas y 5 para la estación | Desliza el plano y toca el destino |
-| Girar la cámara 90° | Q o E | Toca el nombre de la calle |
-| Cambiar de vista en Paseo 3D | Flechas izquierda y derecha | Botones de flecha |
-| Elegir mejora | 1, 2 o 3 | Toca la carta |
-| Pausa | Esc o P | Botón de pausa |
-| Sonido y pantalla completa | V y F | Iconos del menú o la pausa |
+| Acción                       | Teclado                                     | Pantalla táctil                            |
+| ---------------------------- | ------------------------------------------- | ------------------------------------------ |
+| Moverse                      | WASD o flechas                              | Arrastra desde cualquier punto de la calle |
+| Esquivar                     | Espacio                                     | Doble flecha amarilla                      |
+| Plano                        | M                                           | Toca el radar o el mapa                    |
+| Marcar ruta en Supervivencia | 1 a 4 para las paradas y 5 para la estación | Desliza el plano y toca el destino         |
+| Girar la cámara 90°          | Q o E                                       | Toca el nombre de la calle                 |
+| Cambiar de vista en Paseo 3D | Flechas izquierda y derecha                 | Botones de flecha                          |
+| Elegir mejora                | 1, 2 o 3                                    | Toca la carta                              |
+| Pausa                        | Esc o P                                     | Botón de pausa                             |
+| Sonido y pantalla completa   | V y F                                       | Iconos del menú o la pausa                 |
 
 ## Paseo 3D
 
 Desde la portada, pulsa **Paseo 3D** para recorrer diez lugares sin zombis. Con **Jugar aquí** empiezas una partida de Supervivencia en la calle, mirando hacia la fachada elegida. La cámara recupera la inclinación cenital para el combate. Con **Supervivencia** en la portada siempre sales desde la plaza.
 
-| El teatro frente a la plaza | El mural de los comerciantes |
-| --- | --- |
-| ![Entrada y cartelería del Teatre Municipal Francesc Tàrrega](docs/teatre.jpg) | ![Mural del carrer Bayer](docs/mural.jpg) |
-| **Una partida en Bayer** | **Estación de Benicàssim** |
+| El teatro frente a la plaza                                                                | El mural de los comerciantes                                                                        |
+| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| ![Entrada y cartelería del Teatre Municipal Francesc Tàrrega](docs/teatre.jpg)             | ![Mural del carrer Bayer](docs/mural.jpg)                                                           |
+| **Una partida en Bayer**                                                                   | **Estación de Benicàssim**                                                                          |
 | ![El megáfono frente a Bonita mía y Denny’s Bar, con dos coches aparcados](docs/bayer.jpg) | ![Acceso a la estación actual, con el ventanal en arco, la marquesina y las vías](docs/estacio.jpg) |
 
 En un servidor puedes compartir una vista añadiendo al enlace `#teatre`, `#mural`, `#bayer`, `#rosa`, `#corb`, `#concierto`, `#moll`, `#tren`, `#ajuntament` o `#estacio`. El Moll del Raïm pertenece a la antigua estación. La estación ferroviaria actual queda al oeste y se distingue en azul en el plano.
@@ -123,10 +127,12 @@ Cada actualización de `main` ejecuta [el flujo de publicación](.github/workflo
 
 ## Pruebas
 
-`npm test` comprueba la presentación de la peña, el paso de la escena al combate, la geometría, los recorridos, las colisiones, las mejoras, el impulso y el rescate completo con las nueve armas, además del modo Supervivencia. `npm run check` añade la compilación y pruebas de navegador en escritorio y móvil emulado, incluida la carga del HTML sin red. Las repite con las seis estéticas. Para probar una sola, usa `node scripts/browser.mjs maqueta`. Usa Chrome o Chromium. Si hace falta, indica el ejecutable con `CHROME_PATH`.
+`npm test` comprueba la presentación de la peña, el paso de la escena al combate, la geometría, los recorridos, las colisiones, las mejoras, el impulso y el rescate completo con las nueve armas, además del modo Supervivencia. `npm run check` añade la compilación y pruebas de navegador en escritorio y móvil emulado, incluida la carga del HTML sin red. Las repite con las trece estéticas. Para probar solo algunas, usa `node scripts/browser.mjs maqueta averno`. Usa Chrome o Chromium. Si hace falta, indica el ejecutable con `CHROME_PATH`.
 
 ## Créditos
 
 Ciudad, geometría, escaparates y murales de [Brisa](https://github.com/jordicms/gtaksim), de jordicms. Cartografía derivada de [© OpenStreetMap y sus colaboradores](https://www.openstreetmap.org/copyright) bajo ODbL y de la [Dirección General del Catastro, INSPIRE](https://www.catastro.hacienda.gob.es/esp/inspire.asp). Los comercios y festivales son referencias locales. Las situaciones y los personajes son ficticios.
 
-Portada, retratos y viñetas ilustrados con ImageGen. La historia y los diálogos son ficticios. La viñeta de Robe es una parodia. La música instrumental, el ambiente de la terraza, el revuelo y el efecto del megáfono se han generado con Sound y editado para el juego. La compilación incluye los avisos de licencia de Three.js, Anton, Bangers, Barlow, Barlow Condensed, Titan One, Fredoka, Jersey, Kaushan Script, Alegreya Sans, Elsie Swash Caps, Federo y DynaPuff.
+Portada, retratos y viñetas ilustrados con ImageGen. La historia y los diálogos son ficticios. La viñeta de Robe es una parodia. La música instrumental, el ambiente de la terraza, el revuelo y el efecto del megáfono se han generado con Sound y editado para el juego. La compilación incluye los avisos de licencia de Three.js, Anton, Bangers, Barlow, Barlow Condensed, Titan One, Fredoka, Jersey, Kaushan Script, Alegreya Sans, Elsie Swash Caps, Federo, DynaPuff, Grenze Gotisch, Almendra, Chakra Petch, Caesar Dressing, Knewave, Patrick Hand, Silkscreen y Press Start 2P.
+
+Los personajes, las animaciones y casi todos los objetos 3D de `cine` son de [Quaternius](https://quaternius.com) (Universal Base Characters, Universal Animation Library, Cyberpunk Game Kit y otros) y los de cementerio, del [Graveyard Kit de Kenney](https://kenney.nl/assets/graveyard-kit). Todos son CC0. [scripts/cast.mjs](scripts/cast.mjs) y [scripts/atrezo.mjs](scripts/atrezo.mjs) los reducen y empaquetan en `data/elenco.bin` y `data/atrezo.bin`.

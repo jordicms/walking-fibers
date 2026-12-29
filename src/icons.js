@@ -1,5 +1,7 @@
 const paths = {
   lock: '<rect x="4" y="10" width="16" height="12" rx="2" fill="currentColor"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/><path d="M12 15v2" stroke="#181522"/>',
+  brush:
+    '<path fill="currentColor" d="M4 21c4 1 7-1 7-4a3 3 0 0 0-5-2c-2 1-1 4-4 5z"/><path stroke-width="3.4" d="M11 14 21 3"/>',
   camera: '<path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/>',
   left: '<path stroke-width="4" d="m15 4-8 8 8 8"/>',
   right: '<path stroke-width="4" d="m9 4 8 8-8 8"/>',

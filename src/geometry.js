@@ -228,6 +228,7 @@ export function church() {
     const light = dot > 0.6 ? 1 : dot > 0.1 ? 0.77 : 0.43
     c.setXYZ(i, c.getX(i) * light, c.getY(i) * light, c.getZ(i) * (0.74 * light + 0.26))
   }
+  look.church?.(c)
   const mesh = model(geo, look.smooth)
   mesh.position.set(x, 0, z)
   return mesh
@@ -296,13 +297,13 @@ export function plazaFurniture() {
     b.box('#fff19c', x, 3.93, z, 0.36, 0.51, 0.36)
     b.box(dark, x, 4.44, z, 0.52, 0.11, 0.52)
   }
-  // Strings of party flags across the square.
+  // Strings of party flags across the square. The stage camera sees the last one end on.
   for (const [x, z, len, angle] of [
     [-932, -261, 27, 0.16],
     [-931, -234, 28, 0.32],
     [-981, -248, 20, -0.26],
     [-868, -173, 21, -0.19],
-  ]) {
+  ].slice(0, look.bunting)) {
     const c = Math.cos(angle),
       s = Math.sin(angle)
     b.box(dark, x + (c * len) / 2, 4.61, z + (s * len) / 2, len, 0.048, 0.045, c, s)

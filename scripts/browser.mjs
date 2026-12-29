@@ -20,15 +20,25 @@ async function setup(options) {
   page.setDefaultTimeout(18000)
   page.on('pageerror', (err) => errors.push(err.message))
   page.on('console', (msg) => {
+    // Chrome says this when a card opens under the finger of the test. The game listens to no touch events.
+    if (msg.text().startsWith('Ignored attempt to cancel a touchstart')) return
     if (msg.type() === 'error') errors.push(msg.text())
   })
   return page
 }
-// One look per run, or all of them: node scripts/browser.mjs [comic|maqueta|pixel|oleo|trencadis|lana]
-const looks = process.argv[2] ? [process.argv[2]] : ['comic', 'maqueta', 'pixel', 'oleo', 'trencadis', 'lana']
+// One look per run, or all of them: node scripts/browser.mjs [look…]
+const looks =
+  process.argv.length > 2
+    ? process.argv.slice(2)
+    : 'comic maqueta pixel oleo trencadis lana averno aventura ciber olimpo tinta deriva neon'.split(' ')
 async function dress(page, look) {
-  await page.click('#looksHere [data-look-id="' + look + '"]')
+  await page.click('#looksHere')
+  await view(page, 'looks')
+  assert.equal(await page.locator('.gallery button').count(), 13)
+  await page.click('#panel [data-look-id="' + look + '"]')
   assert.equal(await page.getAttribute('html', 'data-look'), look)
+  await page.click('#close')
+  await view(page, 'menu')
 }
 async function view(page, name) {
   await page.waitForSelector('body[data-view="' + name + '"]')
@@ -99,10 +109,13 @@ async function run(look) {
   // Changing the look in the middle of a run keeps the run.
   const other = look === 'pixel' ? 'maqueta' : 'pixel'
   const clock = await page.textContent('#timer')
+  await page.click('#restyle')
+  await view(page, 'looks')
   await page.click('#panel [data-look-id="' + other + '"]')
   assert.equal(await page.getAttribute('html', 'data-look'), other)
   await page.click('#panel [data-look-id="' + look + '"]')
   assert.equal(await page.textContent('#timer'), clock)
+  await page.click('#close')
   await view(page, 'paused')
   await page.click('#resume')
   await page.waitForFunction(() => Number(document.getElementById('ko').textContent) > 0)
@@ -172,6 +185,11 @@ async function run(look) {
   const requests = []
   phone.on('request', (req) => {
     if (req.url().startsWith('http')) requests.push(req.url())
+  })
+  // On a slow computer the player levels up between two taps. Pick a card, as anyone would.
+  await phone.addLocatorHandler(phone.locator('#panel.upgrade .choice').first(), async (card) => {
+    console.log('  (subida de nivel durante la prueba)')
+    await card.tap()
   })
   await phone.setContent(await readFile('dist/index.html', 'utf8'))
   await view(phone, 'menu')
@@ -262,6 +280,10 @@ try {
     console.log('— ' + look)
     await run(look)
   }
+} catch (error) {
+  for (const page of browser.contexts().flatMap((c) => c.pages()))
+    console.log('Pantalla al fallar · ' + (await page.getAttribute('body', 'data-view')))
+  throw error
 } finally {
   await browser.close()
   server.close()

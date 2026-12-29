@@ -19,12 +19,32 @@ import { pixel } from './pixel/look.js'
 import { oleo } from './materia/oleo.js'
 import { trencadis } from './materia/trencadis.js'
 import { lana } from './materia/lana.js'
+import { deriva, neon } from './pixel/variantes.js'
+import { averno } from './cine/averno.js'
+import { aventura } from './cine/aventura.js'
+import { ciber } from './cine/ciber.js'
+import { olimpo } from './cine/olimpo.js'
+import { tinta } from './cine/tinta.js'
+import { thumbs } from './thumbs.js'
 import city from '../data/casco.json' with { type: 'json' }
 import { tour, stationStop } from './tour.js'
 import { west, north, east, south } from './navigation.js'
 import { seeded } from './paving.js'
 
-Object.assign(looks, { maqueta, pixel, oleo, trencadis, lana })
+Object.assign(looks, {
+  maqueta,
+  pixel,
+  oleo,
+  trencadis,
+  lana,
+  averno,
+  aventura,
+  ciber,
+  olimpo,
+  tinta,
+  deriva,
+  neon,
+})
 const $ = (id) => document.getElementById(id)
 function distress() {
   const c = document.createElement('canvas'),
@@ -149,24 +169,45 @@ function chooseLook(id) {
   syncLooks()
 }
 const setting = () => (world ??= new World($('city'), $('overlay'), stats.light))
-const lookPicker = () =>
-  '<div class="looks" role="group" aria-label="Estética">' +
-  Object.values(looks)
-    .map((l) => '<button data-look-id="' + l.id + '">' + l.name + '</button>')
-    .join('') +
-  '</div>'
-function syncLooks() {
-  for (const b of document.querySelectorAll('[data-look-id]')) {
-    b.setAttribute('aria-pressed', String(b.dataset.lookId === look.id))
+// The gallery stays open while you try them on: the town behind changes at once.
+function gallery() {
+  show(
+    'looks',
+    'Estéticas',
+    '<div class="gallery" role="group" aria-label="Estética">' +
+      Object.values(looks)
+        .map(
+          (l) =>
+            '<button data-look-id="' +
+            l.id +
+            '"><img alt="" src="' +
+            thumbs[l.id] +
+            '"><b>' +
+            l.name +
+            '</b></button>',
+        )
+        .join('') +
+      '</div>',
+    'looksPanel',
+  )
+  for (const b of document.querySelectorAll('[data-look-id]'))
     b.onclick = () => {
-      if (b.dataset.lookId === look.id) return
-      chooseLook(b.dataset.lookId)
-      save()
-      syncAudio()
-      if (game) paint()
-      else show(view)
+      if (b.dataset.lookId !== look.id) wear(b.dataset.lookId)
     }
-  }
+  syncLooks()
+  document.querySelector('[data-look-id="' + look.id + '"]').focus()
+}
+function wear(id) {
+  chooseLook(id)
+  save()
+  syncAudio()
+  stageLight()
+  if (game) paint()
+}
+function syncLooks() {
+  for (const b of document.querySelectorAll('[data-look-id]'))
+    b.setAttribute('aria-pressed', String(b.dataset.lookId === look.id))
+  for (const b of document.querySelectorAll('[data-look-name]')) b.textContent = look.name
 }
 
 let game,
@@ -183,14 +224,15 @@ function resetInput() {
   dash = false
   $('stick').hidden = true
 }
+// The town is on stage while playing, on the walk, and behind the menu of the looks that draw it there.
+const stageLight = () => ($('play').hidden = !game && view !== 'tour' && !world?.rig)
 function show(next, title = '', content = '', style = '') {
   view = next
   document.body.dataset.view = view
   const walking = view === 'tour'
-  const staged = !!world?.rig
   $('story').hidden = view !== 'story'
   $('menu').hidden = !!game || walking || view === 'story'
-  $('play').hidden = !game && !walking && !staged
+  stageLight()
   $('hud').hidden = walking || view === 'story' || !game
   $('tour').hidden = !walking
   $('shade').hidden = !title
@@ -524,7 +566,7 @@ $('credits').onclick = () => {
   show(
     'credits',
     'Créditos',
-    '<p>Walking Fibers · Benicàssim</p><p>Ciudad adaptada de <a href="https://github.com/jordicms/gtaksim" target="_blank" rel="noopener">Brisa</a> de jordicms, siguiendo el proceso de BeniDOOM.</p><p><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap y colaboradores</a> · ODbL<br>Dirección General del Catastro · INSPIRE</p><small>Motor 3D Three.js · Anton, Bangers, Barlow, Titan One, Fredoka, Jersey, Kaushan Script, Alegreya Sans, Elsie Swash Caps, Federo y DynaPuff · Ilustraciones con ImageGen. Música y ambientes originales con Sound. Historia y diálogos de ficción. La aparición de Robe es una parodia.</small>',
+    '<p>Walking Fibers · Benicàssim</p><p>Ciudad adaptada de <a href="https://github.com/jordicms/gtaksim" target="_blank" rel="noopener">Brisa</a> de jordicms, siguiendo el proceso de BeniDOOM.</p><p><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap y colaboradores</a> · ODbL<br>Dirección General del Catastro · INSPIRE</p><small>Motor 3D Three.js · Anton, Bangers, Barlow, Titan One, Fredoka, Jersey, Kaushan Script, Alegreya Sans, Elsie Swash Caps, Federo, DynaPuff, Grenze Gotisch, Almendra, Chakra Petch, Caesar Dressing, Knewave, Patrick Hand, Silkscreen y Press Start 2P · Personajes, animaciones y objetos 3D de <a href="https://quaternius.com" target="_blank" rel="noopener">Quaternius</a> y <a href="https://kenney.nl" target="_blank" rel="noopener">Kenney</a>, CC0 · Ilustraciones con ImageGen. Música y ambientes originales con Sound. Historia y diálogos de ficción. La aparición de Robe es una parodia.</small>',
   )
 }
 $('how').onclick = () => {
@@ -615,12 +657,11 @@ function pause() {
       btn('resume', 'Continuar', 'play') +
       btn('inspect', 'Ver mapa', 'map', true) +
       btn('light', 'Modo ligero · ' + (stats.light ? 'Sí' : 'No'), 'bolt', true) +
-      '<strong class="looksTitle">Estética</strong>' +
-      lookPicker() +
+      btn('restyle', 'Estética · ' + look.name, 'brush', true) +
       btn('abandon', 'Salir al menú', 'exit', true),
   )
   $('resume').onclick = resume
-  syncLooks()
+  $('restyle').onclick = gallery
   $('inspect').onclick = map
   $('light').setAttribute('aria-pressed', String(stats.light))
   $('light').onclick = () => {
@@ -695,7 +736,10 @@ function back() {
   if (view === 'playing') return pause()
   if (['paused', 'map'].includes(view)) return resume()
   if (view === 'bestiary') return $('how').click()
-  if (['how', 'crew', 'credits', 'won', 'lost'].includes(view)) menu()
+  if (view === 'looks' && game) {
+    view = 'playing'
+    pause()
+  } else if (['how', 'crew', 'credits', 'looks', 'won', 'lost'].includes(view)) menu()
 }
 $('pause').onclick = pause
 $('zone').onclick = () => {
@@ -954,7 +998,7 @@ function loop(now) {
   prevTime = now
   requestAnimationFrame(loop)
 }
-$('looksHere').innerHTML = lookPicker()
+$('looksHere').onclick = gallery
 const linked = location.hash.slice(1)
 chooseLook(looks[linked] ? linked : stats.look)
 menu()
@@ -966,10 +1010,7 @@ document.fonts.ready.then(() => {
 function directVisit() {
   const id = location.hash.slice(1)
   if (looks[id] && id !== look.id) {
-    chooseLook(id)
-    save()
-    if (game) paint()
-    else show(view)
+    wear(id)
   }
   const index = tour.findIndex((stop) => location.hash === '#' + stop.id)
   if (index >= 0 && !game) visit(index)

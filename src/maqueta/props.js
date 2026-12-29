@@ -137,6 +137,12 @@ export const props = {
 
 export const shape = (name) => () => make(props[name])
 
+// Same shape without its colours. The attributes are shared.
+function bare(geo) {
+  const g = new T.BufferGeometry().setIndex(geo.index)
+  for (const k of ['position', 'normal']) g.setAttribute(k, geo.getAttribute(k))
+  return g
+}
 const matrix = new T.Matrix4(),
   colour = new T.Color()
 // Immediate mode over instanced meshes. Each frame puts what it needs, nothing is retained.
@@ -149,6 +155,7 @@ export class Shelf {
     this.scene = scene
     this.material = material
     this.shadow = new T.MeshBasicMaterial({ depthFunc: T.GreaterDepth, depthWrite: false })
+    this.glass = () => new T.MeshBasicMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide })
   }
   begin() {
     for (const bin of this.bins.values()) bin.count = 0
@@ -177,7 +184,7 @@ export class Shelf {
     mesh.setMatrixAt(mesh.count, m)
     mesh.setColorAt(mesh.count++, colour.set(tint).multiplyScalar(glow))
     if (!behind) return
-    const veil = this.bin(key, () => mesh.geometry.clone().deleteAttribute('color'), true)
+    const veil = this.bin(key, () => bare(mesh.geometry), true)
     if (veil.count >= 160) return
     veil.setMatrixAt(veil.count, m)
     veil.setColorAt(veil.count++, colour.set(behind))
@@ -194,10 +201,7 @@ export class Shelf {
     const pool = this.flats.get(key)
     let mesh = pool[pool.n++]
     if (!mesh) {
-      mesh = new T.Mesh(
-        pool[0]?.geometry ?? geo().rotateX(Math.PI / 2),
-        new T.MeshBasicMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide }),
-      )
+      mesh = new T.Mesh(pool[0]?.geometry ?? geo().rotateX(Math.PI / 2), this.glass())
       this.scene.add(mesh)
       pool.push(mesh)
     }

@@ -1,78 +1,115 @@
-/* Selector shown in the menu and in the pause panel, whatever the look. */
-.looks {
-  display: flex;
-  justify-content: center;
-  gap: 6px;
-}
-.looks button {
-  min-height: 40px;
-  padding: 0 14px;
-  color: var(--cream);
-  background: var(--ink);
-  border: 3px solid var(--ink);
-  border-radius: 4px;
-  font-size: 17px;
-  white-space: nowrap;
-}
-.looks button[aria-pressed='true'] {
-  color: var(--ink);
-  background: var(--yellow);
-}
-.looksTitle {
-  display: block;
-  margin: 20px 0 8px;
-}
+/* The button of the menu and the gallery, whatever the look. */
 #looksHere {
   position: absolute;
   top: var(--space);
   left: 50%;
   transform: translateX(-50%);
   z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+html #looksHere:hover {
+  transform: translateX(-50%) translateY(-2px);
 }
 @media (max-width: 900px), (max-height: 540px) {
-  #looksHere {
+  #looksHere,
+  html #looksHere:hover {
     left: 12px;
     top: 12px;
     transform: none;
-  }
-  .looks button {
-    padding: 0 9px;
-    font-size: 14px;
-    min-height: 40px;
+    font-size: 15px;
+    padding: 0 12px;
   }
 }
 @media (max-height: 540px) and (orientation: landscape) {
-  #looksHere {
+  #looksHere,
+  html #looksHere:hover {
     left: 42%;
   }
 }
-/* Six looks: two rows wherever one does not fit. */
-#panel .looks,
-#looksHere .looks {
-  width: max-content;
-  max-width: 100%;
+/* The gallery docks to one side, so that the town behind shows the look you have just picked. */
+html body[data-view='looks'] #shade {
+  background: none;
+  backdrop-filter: none;
+  place-items: center end;
+  justify-content: end;
 }
-html #panel .looks {
+body[data-view='looks'] :is(#menu .menuContent, #more, #looksHere, #record, #tools) {
+  visibility: hidden;
+}
+html #panel.looksPanel {
+  width: min(470px, 95vw);
+  max-height: calc(100dvh - 40px);
+  padding: 22px 20px 20px;
+  display: flex;
+  flex-direction: column;
+}
+html #panel.looksPanel h2 {
+  font-size: 34px;
+  margin: 0 40px 14px;
+}
+html #panel.looksPanel #close {
+  right: 12px;
+  top: 12px;
+}
+.gallery {
   display: grid;
-  grid-template-columns: repeat(3, auto);
-  gap: 4px;
-  margin-inline: auto;
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: max-content;
+  min-height: 0;
+  gap: 10px;
+  overflow-y: auto;
+  padding: 4px;
 }
-@media (max-width: 900px) {
-  html .looks {
-    display: grid;
-    grid-template-columns: repeat(3, auto);
-    gap: 4px;
-  }
-  html .looks button {
-    padding: 0 7px;
-    min-height: 40px;
-    font-size: 14px;
-  }
+.gallery button {
+  padding: 0;
+  overflow: hidden;
+  color: inherit;
+  background: #00000024;
+  border: 3px solid transparent;
+  border-radius: 9px;
+  font-size: 16px;
+  line-height: 1.1;
+  cursor: pointer;
+}
+.gallery img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+}
+.gallery b {
+  display: block;
+  padding: 6px 2px 7px;
+  font-weight: inherit;
+}
+.gallery button:hover {
+  border-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+.gallery button[aria-pressed='true'] {
+  border-color: var(--pink);
+  background: color-mix(in srgb, var(--pink) 24%, transparent);
 }
 @media (max-width: 900px) and (orientation: portrait) {
-  #looksHere {
-    max-width: calc(100% - 130px);
+  html body[data-view='looks'] #shade {
+    place-items: end center;
+    justify-content: center;
+    padding-bottom: 12px;
+  }
+  html #panel.looksPanel {
+    max-height: 62dvh;
+  }
+}
+@media (max-height: 540px) {
+  html #panel.looksPanel {
+    max-height: calc(100dvh - 16px);
+    padding: 12px;
   }
 }
 /* These looks draw the menu and the concert with the live city. */

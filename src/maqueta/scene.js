@@ -7,9 +7,13 @@ import { Shelf } from './props.js'
 import { look } from '../look.js'
 import { toy, ground } from './materials.js'
 
-const coral = '#ff5a5a',
+let coral = '#ff5a5a',
   gold = '#ffc928',
   teal = '#1fb8ac'
+// Each look can bring its own colours for danger, targets and help.
+function inks() {
+  ;[coral, gold, teal] = look.signals ?? ['#ff5a5a', '#ffc928', '#1fb8ac']
+}
 const confetti = ['#ff6f61', '#ffd04a', '#35b6c0', '#ffffff', '#a894ff']
 
 function words(c, text, x, y, size, color = '#ffffff', edge = look.type.edge) {
@@ -59,7 +63,7 @@ function trail(shelf, route, t) {
 }
 function waves(shelf, f, k, tint) {
   const r = f.reach * (0.25 + 0.75 * k)
-  shelf.arc(f.x, f.z, r, f.a, f.arc, tint, 0.2 * (1 - k), 0.5, true)
+  shelf.arc(f.x, f.z, r, f.a, f.arc, tint, 0.2 * (1 - k) * (look.fan ?? 1), 0.5, true)
   for (let i = 0; i < 3; i++)
     shelf.arc(f.x, f.z, r * (1 - i * 0.2), f.a, f.arc, i === 1 ? '#ffffff' : tint, 0.95 * (1 - k * k), 1.1)
 }
@@ -103,6 +107,7 @@ const shotProp = {
 }
 
 export function drawGame(world, g) {
+  inks()
   const { rig, ctx: c, w, h, scale: s } = world
   const { shelf } = rig
   const p = g.hero,
@@ -321,6 +326,7 @@ export function singer(rig, t) {
 // The terrace. Real chairs, real table: the guests only have to sit down.
 const steps = new Map()
 export function drawPerson(world, scene, a) {
+  inks()
   const { rig } = world
   const key = a.id ?? a.kind + a.seed
   const time = scene.time + a.seed

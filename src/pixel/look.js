@@ -32,6 +32,7 @@ for (const c of ['#f65756', '#ffdf69', '#59d9c6', '#dd8276', '#fdf0be']) clean.a
 
 export const pixel = {
   id: 'pixel',
+  base: 'pixel',
   name: '16 bits',
   tilt: 0.94,
   sky: '#0b0a1a',

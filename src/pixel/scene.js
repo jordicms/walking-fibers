@@ -4,6 +4,9 @@ import { ids } from '../crew.js'
 import { screenVector, sin } from '../world.js'
 import { pixelSprite, twice, item, W, H, footX, footY } from './sprites.js'
 import { lightAt } from './lights.js'
+import { look } from '../look.js'
+
+const ink = (tone) => look.ink?.(tone) ?? tone
 
 const night = '#0b0a1a',
   milk = '#fffbe6',
@@ -32,7 +35,7 @@ const at = (x, y, z) => rig.dot(world.place(x, y, z))
 // Art pixels in a metre.
 const metre = () => (world.view.zoom * world.lens[0]) / (world.view.right - world.view.left) / rig.block
 const px = (tone, x, y, w = 1, h = 1) => {
-  c.fillStyle = tone
+  c.fillStyle = ink(tone)
   c.fillRect(Math.round(x), Math.round(y), w, h)
 }
 function ring(tone, x, z, r, { dash = 0, thick = 1, turn = 0, y = 0 } = {}) {
@@ -40,7 +43,7 @@ function ring(tone, x, z, r, { dash = 0, thick = 1, turn = 0, y = 0 } = {}) {
     rx = r * metre(),
     ry = rx * ground
   const n = Math.ceil(rx * 7)
-  c.fillStyle = tone
+  c.fillStyle = ink(tone)
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2
     if (dash && ((a + turn) * dash) % 1 > 0.6) continue
@@ -52,7 +55,7 @@ function disc(tone, x, z, r, sparse = false) {
   const [cx, cy] = at(x, 0, z),
     rx = r * metre(),
     ry = rx * ground
-  c.fillStyle = tone
+  c.fillStyle = ink(tone)
   for (let y = -Math.floor(ry); y <= ry; y++) {
     const w = Math.floor(rx * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2)))
     for (let u = -w; u <= w; u++) {
@@ -65,7 +68,7 @@ function disc(tone, x, z, r, sparse = false) {
 }
 function arc(tone, x, z, r, aim, half, thick = 2) {
   const n = Math.ceil(r * half * 2 * metre() * 1.4)
-  c.fillStyle = tone
+  c.fillStyle = ink(tone)
   for (let i = 0; i <= n; i++) {
     const a = aim - half + (2 * half * i) / n
     const [u, v] = at(x + Math.cos(a) * r, 0.7, z + Math.sin(a) * r)
@@ -74,7 +77,7 @@ function arc(tone, x, z, r, aim, half, thick = 2) {
 }
 function stripe(tone, x, z, aim, long, thick, every = 1) {
   const n = Math.ceil(long * metre())
-  c.fillStyle = tone
+  c.fillStyle = ink(tone)
   for (let i = 0; i < n; i += every) {
     const k = (i / n) * long
     const [u, v] = at(x + Math.cos(aim) * k, 0, z + Math.sin(aim) * k)
@@ -86,7 +89,7 @@ function stripe(tone, x, z, aim, long, thick, every = 1) {
 const texts = new Map(),
   unit = 1400 / 75 // Font size at which one pixel of Jersey 10 is one art pixel
 function glyphs(text, tone, edge) {
-  const key = [text, tone, edge].join('|')
+  const key = [look.id, text, tone, edge].join('|')
   if (texts.has(key)) return texts.get(key)
   const k = document.createElement('canvas'),
     g = k.getContext('2d', { willReadFrequently: true })
@@ -103,10 +106,10 @@ function glyphs(text, tone, edge) {
       if (alpha[i] > 120) paint(n % k.width, Math.floor(n / k.width))
   }
   if (edge) {
-    g.fillStyle = edge
+    g.fillStyle = ink(edge)
     each((x, y) => g.fillRect(x - 1, y - 1, 3, 4))
   }
-  g.fillStyle = tone
+  g.fillStyle = ink(tone)
   each((x, y) => g.fillRect(x, y, 1, 1))
   if (texts.size > 250) texts.clear()
   if (document.fonts.check(font)) texts.set(key, k)
@@ -148,7 +151,7 @@ function flash(s, tone = milk) {
     const g = k.getContext('2d')
     g.drawImage(s, 0, 0)
     g.globalCompositeOperation = 'source-in'
-    g.fillStyle = tone
+    g.fillStyle = ink(tone)
     g.fillRect(0, 0, k.width, k.height)
     whites.set(s, k)
   }
@@ -191,15 +194,15 @@ function actor(
 }
 const right = (dir) => screenVector(Math.cos(dir), Math.sin(dir))[0] >= -0.05
 
-let tower
+const towers = {}
 function amp(broken) {
-  tower ??= [false, true].map((bad) => {
+  const tower = (towers[look.id] ??= [false, true].map((bad) => {
     const k = document.createElement('canvas')
     k.width = 24
     k.height = 38
     const g = k.getContext('2d')
     const R = (tone, x, y, w, h) => {
-      g.fillStyle = tone
+      g.fillStyle = ink(tone)
       g.fillRect(x, y, w, h)
     }
     R(night, 0, 0, 24, 38)
@@ -236,7 +239,7 @@ function amp(broken) {
         (R(gold, x, y, 2, 1), R(red, x + 1, y + 1, 2, 1))
     }
     return k
-  })
+  }))
   return tower[broken ? 1 : 0]
 }
 function speaker(x, z, { broken, white, t = 0, live } = {}) {
@@ -726,7 +729,7 @@ export function drawMenu(w, t, hero) {
 }
 const masks = new Map()
 function silhouette(s, x, y, tone, flip) {
-  const key = tone
+  const key = ink(tone)
   if (!masks.has(s)) masks.set(s, {})
   const set = masks.get(s)
   if (!set[key]) {
@@ -736,7 +739,7 @@ function silhouette(s, x, y, tone, flip) {
     const g = k.getContext('2d')
     g.drawImage(s, 0, 0)
     g.globalCompositeOperation = 'source-in'
-    g.fillStyle = tone
+    g.fillStyle = ink(tone)
     g.fillRect(0, 0, k.width, k.height)
     set[key] = k
   }
