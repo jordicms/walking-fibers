@@ -9,45 +9,18 @@ import rushAudio from '../art/revuelo.mp3'
 import { campanar, corb, terraceAngle } from './locations.js'
 import { Game, clock, distance, stamp } from './game.js'
 import { World, worldVector } from './world.js'
-import { drawGame, drawMap } from './comic.js'
+import { drawMap } from './map.js'
 import { icon } from './icons.js'
 import track from '../art/festival.mp3'
 import hit from '../art/onda.mp3'
-import { sprite } from './actors.js'
-import { look, looks, setLook } from './look.js'
-import { maqueta } from './maqueta/look.js'
-import { pixel } from './pixel/look.js'
+import { look, wear } from './look.js'
 import { moderno } from './pixel/moderno.js'
-import { oleo } from './materia/oleo.js'
-import { trencadis } from './materia/trencadis.js'
-import { lana } from './materia/lana.js'
-import { deriva, neon } from './pixel/variantes.js'
-import { averno } from './cine/averno.js'
-import { aventura } from './cine/aventura.js'
-import { ciber } from './cine/ciber.js'
-import { olimpo } from './cine/olimpo.js'
-import { tinta } from './cine/tinta.js'
-import { thumbs } from './thumbs.js'
 import city from '../data/casco.json' with { type: 'json' }
 import { tour, stationStop } from './tour.js'
 import { west, north, east, south } from './navigation.js'
 import { seeded } from './paving.js'
 
-Object.assign(looks, {
-  maqueta,
-  pixel,
-  moderno,
-  oleo,
-  trencadis,
-  lana,
-  averno,
-  aventura,
-  ciber,
-  olimpo,
-  tinta,
-  deriva,
-  neon,
-})
+wear(moderno)
 const $ = (id) => document.getElementById(id)
 function distress() {
   const c = document.createElement('canvas'),
@@ -78,7 +51,6 @@ const stats = {
   total: 0,
   best: 0,
   audio: true,
-  look: 'moderno',
   assist: false,
   light: matchMedia('(pointer:coarse)').matches,
 }
@@ -150,72 +122,15 @@ document.onfullscreenchange = () => {
   $('full').innerHTML = icon(document.fullscreenElement ? 'exit' : 'full')
 }
 
-// The same game drawn another way. It can change in the middle of a run.
-function chooseLook(id) {
-  if (!looks[id]) id = 'comic'
-  setLook(id)
-  stats.look = id
-  const root = document.documentElement
-  root.dataset.look = id
-  root.dataset.base = look.base ?? id
-  if (look.booth) look.album ??= look.booth()
-  root.style.setProperty('--faces', look.album ? 'url(' + look.album.faces + ')' : '')
-  $('minimap').width = $('minimap').height = look.mini ?? 300
-  for (const i of document.querySelectorAll('[data-icon]')) i.innerHTML = icon(i.dataset.icon)
-  if (world) {
-    const canvas = $('city').cloneNode()
-    canvas.removeAttribute('style')
-    world.dispose()
-    $('city').replaceWith(canvas)
-    world = null
-  }
-  setting()
-  syncLooks()
+if (!document.createElement('canvas').getContext('webgl2')) {
+  document.body.textContent = 'Walking Fibers necesita WebGL 2. Actívalo o prueba con otro navegador.'
+  document.body.className = 'unsupported'
+  throw new Error('WebGL 2')
 }
-const setting = () => (world ??= new World($('city'), $('overlay'), stats.light))
-// The gallery stays open while you try them on: the town behind changes at once.
-function gallery() {
-  show(
-    'looks',
-    'Estéticas',
-    '<div class="gallery" role="group" aria-label="Estética">' +
-      Object.values(looks)
-        .map(
-          (l) =>
-            '<button data-look-id="' +
-            l.id +
-            '"><img alt="" src="' +
-            thumbs[l.id] +
-            '"><b>' +
-            l.name +
-            '</b></button>',
-        )
-        .join('') +
-      '</div>',
-    'looksPanel',
-  )
-  for (const b of document.querySelectorAll('[data-look-id]'))
-    b.onclick = () => {
-      if (b.dataset.lookId !== look.id) wear(b.dataset.lookId)
-    }
-  syncLooks()
-  document.querySelector('[data-look-id="' + look.id + '"]').focus()
-}
-function wear(id) {
-  chooseLook(id)
-  save()
-  syncAudio()
-  stageLight()
-  if (game) paint()
-}
-function syncLooks() {
-  for (const b of document.querySelectorAll('[data-look-id]'))
-    b.setAttribute('aria-pressed', String(b.dataset.lookId === look.id))
-  for (const b of document.querySelectorAll('[data-look-name]')) b.textContent = look.name
-}
+// The town is always on stage, also behind the menu.
+const world = new World($('city'), $('overlay'), stats.light)
 
 let game,
-  world,
   view,
   prevTime = 0,
   updateAt = 0,
@@ -231,15 +146,12 @@ function resetInput() {
   dash = false
   $('stick').hidden = true
 }
-// The town is on stage while playing, on the walk, and behind the menu of the looks that draw it there.
-const stageLight = () => ($('play').hidden = !game && view !== 'tour' && !world?.rig)
 function show(next, title = '', content = '', style = '') {
   view = next
   document.body.dataset.view = view
   const walking = view === 'tour'
   $('story').hidden = view !== 'story'
   $('menu').hidden = !!game || walking || view === 'story'
-  stageLight()
   $('hud').hidden = walking || view === 'story' || !game
   $('tour').hidden = !walking
   $('shade').hidden = !title
@@ -271,7 +183,6 @@ function tourHash(id = '') {
   history.replaceState(null, '', location.pathname + location.search + (id ? '#' + id : ''))
 }
 function visit(index) {
-  setting()
   if (!world.renderer) {
     show(
       'credits',
@@ -344,7 +255,6 @@ $('nextArm').onclick = () => {
 function launch(angle) {
   show('playing')
   dressArm()
-  setting()
   world.orient(angle)
   world.resize()
   updateAt = 0
@@ -457,17 +367,15 @@ function story(atCorb = false) {
     lines = opening(stats.selected, matchMedia('(pointer:coarse)').matches)
     plaza = new Plaza(game, lines)
     plaza.auto = !matchMedia('(prefers-reduced-motion: reduce)').matches
-    setting()
     world.orient(terraceAngle)
     world.resize()
     plazaView = new PlazaView(world, plaza, $('talking'))
     ambience.currentTime = 0
     scramble.currentTime = 0
   }
-  $('story').className = plaza ? 'inPlaza' : world.rig ? 'live' : ''
+  $('story').className = plaza ? 'inPlaza' : 'live'
   $('skipLabel').textContent = 'Saltar escena'
   $('story').dataset.scene = plaza ? 'terrace' : 'corb'
-  $('panelArt').hidden = !!plaza || !!world.rig
   $('auto').hidden = !plaza
   $('location').textContent = plaza ? 'El Campanar · Viernes, 19:42' : 'El Corb · Parodia ficticia'
   show('story')
@@ -544,7 +452,6 @@ $('auto').onclick = () => {
 }
 $('advance').onclick = nextLine
 $('prevLine').onclick = previousLine
-$('panelArt').onclick = nextLine
 $('talking').onclick = nextLine
 $('story').onclick = (e) => {
   if (plaza && e.target === $('story')) nextLine()
@@ -625,7 +532,7 @@ $('credits').onclick = () => {
   show(
     'credits',
     'Créditos',
-    '<p>Walking Fibers · Benicàssim</p><p>Ciudad adaptada de <a href="https://github.com/jordicms/gtaksim" target="_blank" rel="noopener">Brisa</a> de jordicms, siguiendo el proceso de BeniDOOM.</p><p><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap y colaboradores</a> · ODbL<br>Dirección General del Catastro · INSPIRE</p><small>Motor 3D Three.js · Anton, Bangers, Barlow, Titan One, Fredoka, Jersey, Kaushan Script, Alegreya Sans, Elsie Swash Caps, Federo, DynaPuff, Grenze Gotisch, Almendra, Chakra Petch, Caesar Dressing, Knewave, Patrick Hand, Silkscreen y Press Start 2P · Personajes, animaciones y objetos 3D de <a href="https://quaternius.com" target="_blank" rel="noopener">Quaternius</a> y <a href="https://kenney.nl" target="_blank" rel="noopener">Kenney</a>, CC0 · Ilustraciones con ImageGen. Música y ambientes originales con Sound. Historia y diálogos de ficción. La aparición de Robe es una parodia.</small>',
+    '<p>Walking Fibers · Benicàssim</p><p>Ciudad adaptada de <a href="https://github.com/jordicms/gtaksim" target="_blank" rel="noopener">Brisa</a> de jordicms, siguiendo el proceso de BeniDOOM.</p><p><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap y colaboradores</a> · ODbL<br>Dirección General del Catastro · INSPIRE</p><small>Motor 3D Three.js · Tipografías Jersey y Barlow Condensed. Música y ambientes originales con Sound. Historia y diálogos de ficción. La aparición de Robe es una parodia.</small>',
   )
 }
 $('how').onclick = () => {
@@ -701,7 +608,7 @@ function bestiary() {
   for (const [id] of cast)
     $('art-' + id)
       .getContext('2d')
-      .drawImage(sprite(id, 0.25), 0, 0, 144, 132)
+      .drawImage(look.album.sprites[id], 0, 0, 144, 132)
   $('go').onclick = startGame
 }
 function resume() {
@@ -722,11 +629,9 @@ function pause() {
       btn('inspect', 'Ver mapa', 'map', true) +
       btn('assist', 'Apuntado · ' + (stats.assist ? 'Asistido' : 'Manual'), 'horn', true) +
       btn('light', 'Modo ligero · ' + (stats.light ? 'Sí' : 'No'), 'bolt', true) +
-      btn('restyle', 'Estética · ' + look.name, 'brush', true) +
       btn('abandon', 'Salir al menú', 'exit', true),
   )
   $('resume').onclick = resume
-  $('restyle').onclick = gallery
   $('inspect').onclick = map
   $('light').setAttribute('aria-pressed', String(stats.light))
   $('light').onclick = () => {
@@ -810,10 +715,7 @@ function back() {
   if (view === 'playing') return pause()
   if (['paused', 'map'].includes(view)) return resume()
   if (view === 'bestiary') return $('how').click()
-  if (view === 'looks' && game) {
-    view = 'playing'
-    pause()
-  } else if (['how', 'crew', 'credits', 'looks', 'won', 'lost'].includes(view)) menu()
+  if (['how', 'crew', 'credits', 'won', 'lost'].includes(view)) menu()
 }
 $('pause').onclick = pause
 $('zone').onclick = () => {
@@ -908,7 +810,7 @@ function zone(p) {
   return label
 }
 function paint() {
-  drawGame(world, game)
+  look.drawGame(world, game)
   if (game.state !== 'intro') aim.draw(world, game, stats.assist)
   else aim.clear()
   const gauge = game.gauge
@@ -1012,7 +914,7 @@ window.addEventListener('resize', () => {
     world.resize()
     world.visit(tour[visiting])
   }
-  if (world && !game && view !== 'tour') world.resize()
+  if (!game && view !== 'tour') world.resize()
   if (game && world) {
     world.resize()
     if (plaza) {
@@ -1094,9 +996,9 @@ function loop(now) {
       plazaView.draw()
       $('advance').style.setProperty('--elapsed', (plaza.auto ? 100 * plaza.progress : 0) + '%')
     }
-  } else if (view === 'story' && !plaza && world.rig) {
+  } else if (view === 'story' && !plaza) {
     look.drawConcert(world, concertStop(), now / 1000, game.hero.look, lines[pageNumber][0])
-  } else if (world?.rig && !$('menu').hidden && !document.hidden) {
+  } else if (!$('menu').hidden && !document.hidden) {
     look.drawMenu(world, now / 1000, stats.selected)
   } else if (view === 'playing') {
     const [dx, dz] = worldVector(
@@ -1121,20 +1023,17 @@ function loop(now) {
   prevTime = now
   requestAnimationFrame(loop)
 }
-$('looksHere').onclick = gallery
-const linked = location.hash.slice(1)
-chooseLook(looks[linked] ? linked : stats.look)
+look.album = look.booth()
+document.documentElement.style.setProperty('--faces', 'url(' + look.album.faces + ')')
+$('minimap').width = $('minimap').height = look.mini
+for (const i of document.querySelectorAll('[data-icon]')) i.innerHTML = icon(i.dataset.icon)
 menu()
 document.fonts.ready.then(() => {
   plazaView?.measure()
   // Painted signs and labels need the fonts of the look.
-  if (world) world.lastX = null
+  world.lastX = null
 })
 function directVisit() {
-  const id = location.hash.slice(1)
-  if (looks[id] && id !== look.id) {
-    wear(id)
-  }
   const index = tour.findIndex((stop) => location.hash === '#' + stop.id)
   if (index >= 0 && !game) visit(index)
 }

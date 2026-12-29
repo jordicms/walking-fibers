@@ -505,7 +505,7 @@ class Modern extends Rig {
     this.waiting = true
     queueMicrotask(() => {
       this.waiting = false
-      if (!this.gone) this.flush()
+      this.flush()
     })
   }
   pace = { last: 0, sum: 0, n: 0 }
@@ -619,15 +619,6 @@ class Modern extends Rig {
     r.setClearColor(back, solid)
     this.wipe()
   }
-  dispose() {
-    this.gone = true
-    this.free()
-    this.atlas.map.dispose()
-    this.geo.dispose()
-    this.last.dispose()
-    for (const m of Object.values(this.steps)) m.dispose()
-    super.dispose()
-  }
 }
 
 // Leaves that move with the breeze, one pixel at a time.
@@ -647,10 +638,6 @@ leaves.onBeforeCompile = (s) => {
 
 export const moderno = {
   ...pixel,
-  id: 'moderno',
-  base: 'pixel',
-  name: '16 bits HD',
-  flat: true,
   bunting: 3,
   leaves,
   rig: (world) => new Modern(world),

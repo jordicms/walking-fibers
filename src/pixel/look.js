@@ -1,9 +1,9 @@
 import * as T from 'three'
-import { rgb } from '../look.js'
+import { rgb } from './palette.js'
 import { furniture } from './lights.js'
-import { Rig } from './rig.js'
 import { drawGame, drawPerson, drawExtras, drawMenu, drawConcert, booth, tail } from './scene.js'
 
+// The town by night, in a palette of 54 colours. moderno.js adds the light, the water and the air.
 // Values above 1 shine by themselves: windows, bulbs and neon. The rest waits for a street lamp.
 const lamp = [2.15, 1.75, 1.02],
   windows = {
@@ -31,9 +31,6 @@ const clean = new Set([
 for (const c of ['#f65756', '#ffdf69', '#59d9c6', '#dd8276', '#fdf0be']) clean.add(c)
 
 export const pixel = {
-  id: 'pixel',
-  base: 'pixel',
-  name: '16 bits',
   tilt: 0.94,
   sky: '#0b0a1a',
   res: 10,
@@ -58,7 +55,6 @@ export const pixel = {
     return mat
   },
   furniture,
-  rig: (world) => new Rig(world),
   drawGame,
   drawPerson,
   drawExtras,
@@ -66,7 +62,6 @@ export const pixel = {
   drawConcert,
   booth,
   tail,
-  sprite: (kind) => pixel.album.sprites[kind],
   mini: 72,
   map: {
     ink: '#0b0a1a',

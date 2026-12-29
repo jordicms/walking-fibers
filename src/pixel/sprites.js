@@ -1,8 +1,6 @@
 import { nearest, bytes } from './palette.js'
-import { look } from '../look.js'
 
 // Another console can swap the inks and the outline.
-const ink = (c) => look.ink?.(c) ?? c
 
 // Pixel characters, 34 × 46 with the feet at (17, 43), facing right. Each one is assembled from
 // a shared skeleton and its own hair, clothes and object, then gets a one-pixel outline.
@@ -219,7 +217,7 @@ function draw(kind, frame, pose) {
   const g = c.getContext('2d', { willReadFrequently: true })
   g.translate(0, room)
   const R = (tone, x, y, w = 1, h = 1) => {
-    g.fillStyle = ink(tone)
+    g.fillStyle = tone
     g.fillRect(x, y, w, h)
   }
   const skin = d.skin ?? human
@@ -254,16 +252,6 @@ function draw(kind, frame, pose) {
   const lift = sit ? 0 : bob
   g.save()
   g.translate(0, (sit ? 3 : 0) - lift + short)
-  // A cape that trails behind, for the looks with a drifter
-  if (look.cape && !d.dead && !d.kid && !sit) {
-    const [low, mid, high] = look.cape,
-      blow = frame % 2
-    R(mid, 7, 20, 6, 9)
-    R(mid, 5 - blow, 24, 7, 7)
-    R(low, 3 - blow * 2, 28 - blow, 7, 5)
-    R(low, 9, 29, 4, 3)
-    R(high, 8, 20, 4, 1)
-  }
   // Body
   const wide = d.wide ? 1 : 0
   const x0 = 11 - wide,
@@ -476,7 +464,7 @@ function draw(kind, frame, pose) {
         R(skin[1], 12 + swing, 26, 3, 2))
   }
   g.restore()
-  return outline(c, look.edge?.(kind))
+  return outline(c)
 }
 function held(R, what) {
   if (what === 'pad')
@@ -599,8 +587,7 @@ export function twice(c) {
 export const undead = (kind) => kind in horde
 const cache = new Map()
 export function pixelSprite(kind, frame = 0, level = 0, pose = '') {
-  if (look.flat) level = 0
-  const key = [look.id, kind, frame, level, pose].join()
+  const key = [kind, frame, level, pose].join()
   if (!cache.has(key)) {
     let c
     if (level) c = dim(pixelSprite(kind, frame, 0, pose), level, kind in horde && kind !== 'boss')
@@ -700,8 +687,7 @@ const art = {
 }
 const drawn = new Map()
 export function item(name) {
-  const key = look.id + name
-  if (!drawn.has(key)) {
+  if (!drawn.has(name)) {
     const rows = art[name],
       c = document.createElement('canvas')
     c.width = rows[0].length
@@ -710,11 +696,11 @@ export function item(name) {
     rows.forEach((row, y) =>
       [...row].forEach((ch, x) => {
         if (!code[ch]) return
-        g.fillStyle = look.item?.(code[ch]) ?? ink(code[ch])
+        g.fillStyle = code[ch]
         g.fillRect(x, y, 1, 1)
       }),
     )
-    drawn.set(key, c)
+    drawn.set(name, c)
   }
-  return drawn.get(key)
+  return drawn.get(name)
 }

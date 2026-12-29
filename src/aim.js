@@ -65,7 +65,7 @@ export class Aim {
     return [u, v - height * world.scale * Math.sqrt(1 - sin * sin)]
   }
   fit(world) {
-    const block = world.rig?.cols ? world.rig.lens[0] / world.rig.cols : 0
+    const block = world.rig.lens[0] / world.rig.cols
     const [w, h] = block ? world.lens : [world.w, world.h]
     const ratio = block ? 1 / block : Math.min(2, devicePixelRatio)
     const cols = Math.round(w * ratio),

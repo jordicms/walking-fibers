@@ -211,11 +211,4 @@ export class Rig {
     r.setRenderTarget(null)
     this.quad.render(r)
   }
-  dispose() {
-    this.target?.dispose()
-    this.quad.dispose()
-    this.pass.dispose()
-    for (const c of [this.world.canvas, this.world.overlay])
-      for (const k of ['width', 'height', 'left', 'top']) c.style[k] = ''
-  }
 }

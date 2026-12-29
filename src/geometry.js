@@ -15,7 +15,7 @@ const roofs = ['#c05442', '#dc7345', '#d98257', '#a84c42', '#cd5e44']
 export class Batch {
   pos = []
   col = []
-  // Set while painting a window with someone at home. Only the night look reads it.
+  // Set while painting a window with someone at home. The look makes it shine.
   lit = false
   tri(c, a, b, d, shade = 1) {
     this.pos.push(...a, ...b, ...d)
@@ -51,7 +51,6 @@ export class Batch {
 
 function model(geo, material = look.solid) {
   const mesh = new T.Mesh(geo, material)
-  mesh.castShadow = mesh.receiveShadow = !!look.shadows
   return mesh
 }
 
@@ -223,19 +222,17 @@ export function church() {
   geo.computeVertexNormals()
   const normal = geo.attributes.normal,
     c = geo.attributes.color
-  for (let i = 0; i < count && !look.shadows; i++) {
+  for (let i = 0; i < count; i++) {
     const dot = normal.getY(i) * 0.78 - normal.getX(i) * 0.54 - normal.getZ(i) * 0.25
     const light = dot > 0.6 ? 1 : dot > 0.1 ? 0.77 : 0.43
     c.setXYZ(i, c.getX(i) * light, c.getY(i) * light, c.getZ(i) * (0.74 * light + 0.26))
   }
-  look.church?.(c)
-  const mesh = model(geo, look.smooth)
+  const mesh = model(geo)
   mesh.position.set(x, 0, z)
   return mesh
 }
 
 export function tree(x, z, r, isPalm) {
-  if (look.tree) return look.tree(x, z, r, isPalm)
   const b = new Batch(),
     random = seeded(Math.floor(x * z))
   const h = isPalm ? 4.7 : 3.1
@@ -280,7 +277,7 @@ export function tree(x, z, r, isPalm) {
     }
   }
   const mesh = b.mesh()
-  if (look.leaves) mesh.material = look.leaves
+  mesh.material = look.leaves
   return mesh
 }
 

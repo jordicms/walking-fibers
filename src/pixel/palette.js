@@ -27,6 +27,11 @@ const lab = (r, g, b) => {
     0.0259 * l + 0.7828 * m - 0.8087 * s,
   ]
 }
+const linear = new Map()
+export function rgb(c) {
+  if (!linear.has(c)) linear.set(c, new T.Color(c).toArray())
+  return linear.get(c)
+}
 export const bytes = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
 const table = inks.map((c) => lab(...bytes(c).map((v) => v / 255)))
 // Pale pink is kept for the sprites: on the pavement it breaks the light of the lamps.

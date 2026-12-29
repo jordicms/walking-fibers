@@ -1,7 +1,4 @@
-@import '@fontsource/anton/latin-400.css';
-@import '@fontsource/bangers/latin-400.css';
 @import '@fontsource/barlow-condensed/latin-800.css';
-@import '@fontsource/barlow/latin-600.css';
 
 :root {
   --ink: #171425;
@@ -10,8 +7,8 @@
   --pink: #ff3052;
   --aqua: #44f6d1;
   --space: clamp(16px, 2.4vw, 36px);
-  --font: 'Barlow Condensed', sans-serif;
-  font-family: Barlow, sans-serif;
+  --font: 'Jersey 10', monospace;
+  font-family: 'Jersey 15', sans-serif;
   color: var(--ink);
   background: var(--ink);
   -webkit-tap-highlight-color: transparent;
@@ -63,7 +60,6 @@ svg {
   vertical-align: middle;
 }
 #menu,
-.cover,
 #play,
 #city,
 #overlay,
@@ -78,10 +74,6 @@ svg {
 #menu {
   background: #ff5724;
   isolation: isolate;
-}
-.cover {
-  background: url('../art/rescate.webp') 55% 50% / cover no-repeat;
-  z-index: -1;
 }
 .menuContent {
   position: absolute;
@@ -128,7 +120,7 @@ svg {
 }
 h1 {
   font:
-    400 1em/1 Anton,
+    400 1em/1 'Jersey 10',
     sans-serif;
   text-transform: uppercase;
   position: relative;
@@ -242,7 +234,7 @@ h1:before {
   position: relative;
   width: 100%;
   font:
-    400 32px/0.95 Anton,
+    400 32px/0.95 'Jersey 10',
     sans-serif;
   letter-spacing: 0.023em;
   padding: 0.37em 0.6em;
@@ -438,7 +430,7 @@ button.choice:active {
   top: var(--g);
   transform: translateX(-50%) skewX(-7deg);
   font:
-    400 27px/1 Anton,
+    400 27px/1 'Jersey 10',
     sans-serif;
   gap: 9px;
   padding: 11px 18px;
@@ -483,7 +475,7 @@ button.choice:active {
   text-align: center;
   transform: translateX(-50%) rotate(-3deg);
   font:
-    400 clamp(29px, 3vw, 48px)/1 Bangers,
+    400 clamp(29px, 3vw, 48px)/1 'Jersey 10',
     sans-serif;
   color: var(--yellow);
   -webkit-text-stroke: 0.16em var(--ink);
@@ -611,7 +603,7 @@ button.choice:active {
 }
 #panel h2 {
   margin: 0 0 0.45em;
-  font: 400 clamp(37px, 5vw, 58px)/0.95 Bangers;
+  font: 400 clamp(37px, 5vw, 58px)/0.95 'Jersey 10';
   transform: rotate(-3deg);
   letter-spacing: 0.02em;
 }
@@ -700,12 +692,12 @@ button.choice:active {
   font-size: 46px;
 }
 .choice span:last-child {
-  font: 600 16px/1.26 Barlow;
+  font: 600 16px/1.26 'Jersey 15';
   text-transform: none;
   text-align: center;
 }
 .choice b {
-  font: 400 26px/1 Anton;
+  font: 400 26px/1 'Jersey 10';
 }
 .choice:focus-visible,
 .choice:hover {
@@ -741,25 +733,12 @@ body[data-view='map'] #tools {
   display: none;
 }
 @media (max-aspect-ratio: 1.37) {
-  .cover {
-    background-position: 49% 50%;
-  }
   .menuContent {
     font-size: min(37vw, 58vh);
     left: 4%;
   }
 }
 @media (max-aspect-ratio: 1/1) {
-  .cover {
-    background-position: 63% 0;
-    background-size: auto 78%;
-  }
-  .cover:after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(transparent 48%, #171425 78%);
-  }
   .menuContent {
     font-size: min(63vw, 42vh);
     top: auto;
@@ -791,13 +770,6 @@ body[data-view='map'] #tools {
   }
 }
 @media (max-aspect-ratio: 3/4) {
-  .cover {
-    background-size: auto 67%;
-    background-position: 78% 0;
-  }
-  .cover:after {
-    background: linear-gradient(transparent 44%, #171425 66%);
-  }
   .menuContent {
     font-size: min(76vw, 38vh);
     bottom: 11%;
@@ -1155,7 +1127,7 @@ body[data-view='map'] #tools {
 #tourName {
   width: fit-content;
   margin: -3px 0 0;
-  font: 400 clamp(29px, 3.8vw, 64px)/1 Bangers;
+  font: 400 clamp(29px, 3.8vw, 64px)/1 'Jersey 10';
   letter-spacing: 0.025em;
   color: var(--cream);
   background: var(--ink);
@@ -1243,7 +1215,7 @@ body[data-view='map'] #tools {
 }
 #start:before {
   content: '01';
-  font: 400 0.9em/1 Bangers;
+  font: 400 0.9em/1 'Jersey 10';
   color: var(--yellow);
   background: var(--ink);
   padding: 0.08em 0.25em;
@@ -1299,7 +1271,7 @@ body[data-view='map'] #tools {
 .portrait {
   display: block;
   aspect-ratio: 1;
-  background: url(../art/pena.webp) var(--col) var(--row) / 300% 300% no-repeat;
+  background: var(--faces) var(--col) var(--row) / 300% 300% no-repeat;
   position: relative;
   flex: none;
 }
@@ -1379,7 +1351,7 @@ body[data-view='map'] #tools {
   text-align: left;
 }
 .profile strong {
-  font: 400 clamp(27px, 3vw, 42px)/1 Bangers;
+  font: 400 clamp(27px, 3vw, 42px)/1 'Jersey 10';
 }
 .profile h3 {
   margin: 0;
@@ -1490,13 +1462,6 @@ body[data-view='crew'] #tools {
   background: var(--ink);
   z-index: 4;
 }
-#panelArt {
-  position: absolute;
-  inset: 0 0 6%;
-  background: url('../art/bis.webp') 50% 20% / cover no-repeat;
-  z-index: -1;
-  cursor: pointer;
-}
 #story:after {
   content: '';
   position: absolute;
@@ -1557,14 +1522,14 @@ body[data-view='crew'] #tools {
   margin: -12px 0;
 }
 #talking b {
-  font: 400 clamp(28px, 2.4vw, 36px)/1 Bangers;
+  font: 400 clamp(28px, 2.4vw, 36px)/1 'Jersey 10';
   color: #b2193c;
   letter-spacing: 0.025em;
 }
 #talking p {
   margin: 5px 0 0;
   font:
-    600 clamp(18px, 1.74vw, 25px)/1.15 Barlow,
+    600 clamp(18px, 1.74vw, 25px)/1.15 'Jersey 15',
     sans-serif;
 }
 #steps {
@@ -1621,13 +1586,6 @@ body[data-view='crew'] #tools {
   top: calc(var(--g) + 112px);
 }
 @media (max-aspect-ratio: 1/1) {
-  .cover {
-    background-position: 78% top;
-    background-size: auto 68%;
-  }
-  .cover:after {
-    background: linear-gradient(transparent 42%, #171425 68%);
-  }
   .menuContent {
     font-size: min(71vw, 37vh);
     bottom: 10%;
@@ -1648,9 +1606,6 @@ body[data-view='crew'] #tools {
   #rosterTitle {
     font-size: max(0.045em, 14px);
   }
-  #panelArt {
-    bottom: 22%;
-  }
   #location,
   #skip {
     font-size: 14px;
@@ -1668,13 +1623,6 @@ body[data-view='crew'] #tools {
   }
   #objective:not([hidden]) + #message {
     top: 160px;
-  }
-  .cover {
-    background-position: 79% top;
-    background-size: auto 58%;
-  }
-  .cover:after {
-    background: linear-gradient(transparent 36%, #171425 57%);
   }
   #panel.crewPanel {
     width: 92vw;
@@ -1710,11 +1658,6 @@ body[data-view='crew'] #tools {
   }
   .condition {
     font-size: 16px;
-  }
-  #panelArt {
-    top: 54px;
-    bottom: 29%;
-    background-position: 49% 50%;
   }
   #story:after {
     background: linear-gradient(transparent 55%, var(--ink) 72%);
@@ -1828,9 +1771,6 @@ body[data-view='crew'] #tools {
     font-size: 14px;
     top: 9px;
     padding: 8px 11px;
-  }
-  #panelArt {
-    bottom: 12%;
   }
   #speech {
     bottom: 12px;
@@ -2022,7 +1962,7 @@ body:is(
   color: var(--ink);
   text-transform: uppercase;
   border: 3px solid var(--ink);
-  font: 400 clamp(18px, 1.7vw, 28px)/1 Bangers;
+  font: 400 clamp(18px, 1.7vw, 28px)/1 'Jersey 10';
   box-shadow: -1px 2px var(--ink);
   letter-spacing: 0.045em;
   white-space: nowrap;
@@ -2030,7 +1970,7 @@ body:is(
 .inPlaza #talking p {
   margin: 0;
   font:
-    600 clamp(17px, 1.55vw, 25px)/1.13 Barlow,
+    600 clamp(17px, 1.55vw, 25px)/1.13 'Jersey 15',
     sans-serif;
 }
 .inPlaza.plan #talking {
