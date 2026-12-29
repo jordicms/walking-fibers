@@ -120,7 +120,17 @@ async function run(look) {
   await page.click('#close')
   await view(page, 'paused')
   await page.click('#resume')
-  await page.waitForFunction(() => Number(document.getElementById('ko').textContent) > 0)
+  // The megaphone only shouts where the mouse points, and while the button is down.
+  await page.mouse.move(760, 330)
+  await page.mouse.down()
+  for (let i = 0; i < 90 && Number(await page.textContent('#ko')) === 0; i++) {
+    if ((await page.getAttribute('body', 'data-view')) === 'upgrade') await page.keyboard.press('Digit1')
+    await page.mouse.move(640 + 200 * Math.cos(i), 330 + 150 * Math.sin(i))
+    await page.mouse.down()
+    await page.waitForTimeout(250)
+  }
+  assert.ok(Number(await page.textContent('#ko')) > 0)
+  await page.mouse.up()
   await page.keyboard.press('p')
   await page.click('#abandon')
   await page.click('#roster')
@@ -129,6 +139,25 @@ async function run(look) {
   await page.click('[data-hero="nico"]')
   assert.match(await page.textContent('.condition'), /barca/)
   assert.equal(await page.locator('#pick').count(), 0)
+  // Any weapon can be tried, even the locked ones.
+  await page.click('#try')
+  await view(page, 'playing')
+  assert.equal(await page.textContent('#timer'), '∞')
+  assert.equal(await page.textContent('#armState'), 'Arpón')
+  assert.match(await page.textContent('#objective'), /fila/)
+  await page.click('#nextArm')
+  await page.waitForFunction(() => /piezas/.test(document.getElementById('armState').textContent))
+  await page.mouse.move(900, 300)
+  await page.mouse.down()
+  await page.waitForFunction(() => /^[1-6]/.test(document.getElementById('armState').textContent))
+  await page.mouse.up()
+  await page.keyboard.press('Escape')
+  await page.click('#assist')
+  assert.match(await page.textContent('#assist'), /Asistido/)
+  await page.click('#assist')
+  assert.match(await page.textContent('#assist'), /Manual/)
+  await page.click('#abandon')
+  await view(page, 'crew')
   await page.click('[data-hero="tu"]')
   await page.click('#pick')
   await page.click('#start')
@@ -158,11 +187,12 @@ async function run(look) {
   assert.ok(await page.evaluate(() => window.terraceCanvas === document.querySelector('#city')))
   assert.ok(await page.isVisible('#hud'))
   assert.equal(await page.textContent('#street'), 'El Campanar')
-  assert.match(await page.textContent('#objective'), /El Corb/)
+  assert.match(await page.textContent('#objective'), /terraza · \d+\/40/)
   await page.click('#mapKey')
   assert.equal(await page.locator('.stop').count(), 0)
   await page.keyboard.press('Escape')
-  assert.equal(await page.textContent('#hp'), '100')
+  // Nobody is fighting back in this test: a slow computer may already have taken a bite or two.
+  assert.ok(Number(await page.textContent('#hp')) > 50)
   await page.click('#pause')
   await page.click('#abandon')
   await clearSquare(page)
@@ -189,10 +219,13 @@ async function run(look) {
     if (req.url().startsWith('http')) requests.push(req.url())
   })
   // On a slow computer the player levels up between two taps. Pick a card, as anyone would.
-  await phone.addLocatorHandler(phone.locator('#panel.upgrade .choice').first(), async (card) => {
+  const pick = async () => {
     console.log('  (subida de nivel durante la prueba)')
-    await card.tap()
-  })
+    // The cards ignore the first instant, so that nobody chooses by accident.
+    await phone.waitForTimeout(400)
+    await phone.evaluate(() => document.querySelector('.choice')?.click())
+  }
+  await phone.addLocatorHandler(phone.locator('#panel.upgrade .choice').first(), pick)
   await phone.setContent(await readFile('dist/index.html', 'utf8'))
   await view(phone, 'menu')
   await dress(phone, look)
@@ -230,8 +263,12 @@ async function run(look) {
   await phone.tap('#abandon')
   await clearSquare(phone)
   const session = await phone.context().newCDPSession(phone)
-  const touch = async (type, x, y) =>
-    session.send('Input.dispatchTouchEvent', { type, touchPoints: x ? [{ x, y }] : [] })
+  let down = false
+  const touch = async (type, x, y) => {
+    if (type === 'touchEnd' && !down) return
+    down = type !== 'touchEnd'
+    await session.send('Input.dispatchTouchEvent', { type, touchPoints: x ? [{ x, y }] : [] })
+  }
   await touch('touchStart', 90, 560)
   await touch('touchMove', 150, 580)
   await view(phone, 'playing')
@@ -239,12 +276,37 @@ async function run(look) {
   await touch('touchEnd')
   await phone.tap('#pause')
   await phone.tap('#abandon')
+  // The right thumb aims, unless the game does it. In the range nobody can fall meanwhile.
+  await phone.tap('#roster')
+  await phone.tap('#try')
+  await view(phone, 'playing')
+  await touch('touchStart', 300, 560)
+  await touch('touchMove', 350, 540)
+  await phone.waitForSelector('#sight')
+  await phone.waitForFunction(() => parseFloat(document.getElementById('gauge').style.width) > 0)
+  await touch('touchEnd')
+  await phone.waitForSelector('#sight', { state: 'hidden' })
+  // Two touches faster than a hand count as one gesture, and Chrome drops the click.
+  await phone.waitForTimeout(400)
+  await phone.tap('#pause')
+  await view(phone, 'paused')
+  await phone.tap('#assist')
+  assert.match(await phone.textContent('#assist'), /Asistido/)
+  await phone.tap('#abandon')
+  await phone.tap('#close')
   await phone.tap('#classic')
   await view(phone, 'playing')
-  await touch('touchStart', 90, 560)
-  await touch('touchMove', 150, 580)
-  await phone.waitForSelector('#stick')
-  await phone.waitForFunction(() => document.getElementById('street').textContent === 'Carrer Bayer')
+  // A card lets go of the joystick, so take it again until the next street.
+  for (let i = 0; i < 60 && (await phone.textContent('#street')) !== 'Carrer Bayer'; i++) {
+    if ((await phone.getAttribute('body', 'data-view')) === 'upgrade') await pick()
+    if (await phone.isHidden('#stick')) {
+      await touch('touchEnd')
+      await touch('touchStart', 90, 560)
+      await touch('touchMove', 150, 580)
+    }
+    await phone.waitForTimeout(250)
+  }
+  assert.equal(await phone.textContent('#street'), 'Carrer Bayer')
   await touch('touchEnd')
   await phone.tap('#dash')
   await phone.tap('#radar')
@@ -257,7 +319,7 @@ async function run(look) {
   await phone.waitForFunction(() => document.getElementById('atlasScroll').scrollLeft < 140)
   await phone.tap('#stop4')
   await view(phone, 'playing')
-  await phone.waitForSelector('#message:text-matches("Estació")')
+  await phone.waitForFunction(() => /Estació/.test(document.getElementById('message').textContent))
   await phone.tap('#zone')
   await phone.tap('#pause')
   await view(phone, 'paused')

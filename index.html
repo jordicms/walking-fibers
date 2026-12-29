@@ -20,6 +20,7 @@
     <main id="play" hidden>
       <canvas id="city"></canvas
       ><canvas id="overlay" aria-label="Combate en las calles de Benicàssim"></canvas>
+      <canvas id="aim"></canvas>
       <section id="hud">
         <div id="vitals" class="cut">
           <div class="readout">
@@ -50,7 +51,16 @@
         <button id="dash" aria-label="Impulso" title="Impulso (espacio)">
           <i data-icon="fast"></i><span>Espacio</span>
         </button>
+        <div id="arm" class="cut">
+          <i></i>
+          <div>
+            <span id="armState"></span>
+            <div class="bar"><span id="gauge"></span></div>
+          </div>
+        </div>
+        <button id="nextArm" class="big" hidden><i data-icon="retry"></i><span></span></button>
         <div id="stick" hidden><div></div></div>
+        <div id="sight" hidden><div></div></div>
       </section>
       <section id="tour" aria-label="Paseo por Benicàssim" hidden>
         <header aria-live="polite">

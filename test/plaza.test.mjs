@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Chapter } from '../src/chapter.js'
 import { ids } from '../src/crew.js'
-import { campanar, corb } from '../src/locations.js'
+import { campanar } from '../src/locations.js'
 import { walkable } from '../src/navigation.js'
 import { seeded } from '../src/paving.js'
 import { Plaza } from '../src/plaza.js'
@@ -75,7 +75,8 @@ test('El avance automático escenifica todas las frases y entrega los mismos fib
     assert.equal(m.z, zombies[i].z)
   }
   assert.equal(game.state, 'playing')
-  assert.equal(game.guide.target, corb)
+  assert.equal(game.phase, 'terrace')
+  assert.equal(game.route.length, 0)
   assert.equal(game.t, 0)
   game.step(1 / 60, 1, 0)
   assert.ok(game.t > 0)

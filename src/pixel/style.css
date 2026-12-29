@@ -343,12 +343,12 @@ html[data-base='pixel'] {
     0 6px var(--ink);
   filter: none;
 }
-[data-base='pixel'] #stick {
+[data-base='pixel'] :is(#stick, #sight) {
   background: #1f1c3f99;
   border: 3px solid var(--c-97a9cc, #97a9cc);
   border-radius: 0;
 }
-[data-base='pixel'] #stick div {
+[data-base='pixel'] :is(#stick, #sight) div {
   border-radius: 0;
 }
 
@@ -472,6 +472,9 @@ html[data-base='pixel'] {
 }
 [data-base='pixel'] .crewBody {
   gap: 34px;
+}
+[data-base='pixel'] .verb {
+  color: var(--yellow);
 }
 [data-base='pixel'] .profile strong {
   font-family: 'Jersey 10';

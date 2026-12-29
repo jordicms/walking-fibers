@@ -10,25 +10,45 @@ Pulsa **Rescata a Fede** para empezar en la terraza de El Campanar. La cámara s
 
 La conversación avanza sola. Pulsa **Auto** para leer a tu ritmo, toca la plaza o un bocadillo para avanzar y usa las flechas izquierda y derecha para repasar las frases. **Saltar escena** te lleva directamente a la acción. Si tienes activada la reducción de movimiento, empiezas con el avance manual.
 
-Tienes **2 minutos y medio** para llegar a El Corb, cortar el bis y sacar de allí a Fede. Sigue la línea amarilla desde El Campanar. Las dos estrellas dan un nivel y recuperan hasta 35 de vida. Los zombis también sueltan pulseras de experiencia.
+Tienes **6 minutos** y no basta con correr. Cada tramo pide un número de zombis y no se abre el siguiente hasta que lo cumples:
 
-En el [escenario de El Corb](https://jordicms.github.io/walking-fibers/#concierto), rompe ambos altavoces con tu arma, sal de los círculos rojos antes del golpe de bajo y corre al encuentro de tu amigo. Si repites el capítulo con Fede, te toca rescatar al de la camisa gris.
+1. **Defiende la terraza**: 40 zombis.
+2. **Limpia la calle**: otros 80, y entonces abre El Corb. Sigue la línea amarilla. Las dos estrellas dan un nivel y recuperan hasta 35 de vida.
+3. **El concierto**: rompe los dos altavoces y vacía la pista, 60 zombis más. Sal de los círculos rojos antes del golpe de bajo. Si caes a partir de aquí, puedes volver al concierto con tus mejoras.
+4. **El Revisor**: a media vida llama a seguridad.
+5. Corre al encuentro de tu amigo en el [escenario de El Corb](https://jordicms.github.io/walking-fibers/#concierto).
+
+Si repites el capítulo con Fede, te toca rescatar al de la camisa gris.
+
+### Controles
+
+|          | Ordenador                                 | Móvil                      |
+| -------- | ----------------------------------------- | -------------------------- |
+| Moverte  | WASD o flechas                            | Pulgar izquierdo           |
+| Apuntar  | Ratón                                     | Pulgar derecho             |
+| Atacar   | Mantener el botón izquierdo, o la tecla J | Mantener el pulgar derecho |
+| Esquivar | Espacio o botón derecho                   | Botón de la doble flecha   |
+| Girar    | Q y E                                     | Nombre de la calle         |
+
+En **Pausa** se puede pasar a **Apuntado · Asistido**: el juego apunta y ataca, y tú solo te mueves.
 
 ### La peña
 
-Abre el selector de la portada para ver las armas y los retos de los nueve personajes. Los retratos en sombra se iluminan al conseguirlos. Las mejoras del arma duran una partida. Los rescates, los personajes y los récords se guardan en el navegador y en el dispositivo donde juegas.
+Abre el selector de la portada para ver las armas y los retos de los nueve personajes. Los retratos en sombra se iluminan al conseguirlos. **Probar arma** abre un campo de tiro sin reloj ni daño, también con quien aún no se ha unido. Las mejoras del arma duran una partida. Los rescates, los personajes y los récords se guardan en el navegador y en el dispositivo donde juegas.
 
-| Personaje       | Ataque inicial                                 | Cómo se une                                   |
-| --------------- | ---------------------------------------------- | --------------------------------------------- |
-| Tú              | Píxeles teledirigidos que perforan             | Desde el principio                            |
-| Fede            | Un balón que rebota entre los enemigos         | Rescátalo en El Corb                          |
-| David, el Guapi | Disparo frontal de alto daño e impulso rápido  | Gana en menos de un minuto                    |
-| Rafa            | Grito en abanico con empujón                   | Gana con al menos 30 bajas                    |
-| Nico            | Arpón que atraviesa y tira de los enemigos     | Reservado para el futuro capítulo de la playa |
-| Migue           | Piezas explosivas a la espalda                 | Gana tras mejorar dos veces el arma inicial   |
-| Javier          | Una pizza que corta a la ida y a la vuelta     | Gana con dos personajes distintos             |
-| Carlos          | Descarga eléctrica en cadena                   | Gana con dos vinilos en órbita                |
-| Pepe            | Naranjas explosivas contra el grupo más lejano | Gana tres veces                               |
+| Personaje       | Cómo se maneja su arma                                      | Cómo se une                                    |
+| --------------- | ----------------------------------------------------------- | ---------------------------------------------- |
+| Tú              | Ráfaga. Mantén para disparar y suelta antes de que se queme | Desde el principio                             |
+| Fede            | Un solo balón que rebota. Recógelo para sumar racha         | Rescátalo en El Corb                           |
+| David, el Guapi | Su impulso corta. Si cae alguien, se recarga                | Gana en menos de 2 minutos                     |
+| Rafa            | Grito que se carga. Cuanto más aguantas, más lejos llega    | Gana con al menos 250 bajas                    |
+| Nico            | Arpón lento que atraviesa la fila y la arrastra             | Reservado para el futuro capítulo de la playa  |
+| Migue           | Trampas a tu espalda que se encienden entre sí              | Gana tras mejorar cuatro veces el arma inicial |
+| Javier          | Pizza que vuelve a ti y hace más daño a la vuelta           | Gana con dos personajes distintos              |
+| Carlos          | La única que apunta sola, pero hay que acercarse            | Gana con tres vinilos en órbita                |
+| Pepe            | Mortero que cae donde señalas, incluso tras una casa        | Gana tres veces                                |
+
+`node scripts/equilibrio.mjs` mide la dificultad: juega el capítulo con cada arma como lo haría alguien torpe, normal, fino o con apuntado asistido, y dice cuántas veces gana.
 
 En el móvil, **Modo ligero** viene activado en pantallas táctiles. Puedes cambiarlo desde **Pausa**. El modo reduce la resolución de la ciudad y reutiliza el último dibujo de las calles durante los desplazamientos cortos.
 

@@ -63,6 +63,11 @@ export class Game {
   drops = []
   missiles = []
   fx = []
+  // Where the hands point: { dir, reach, hold }. Without it the game aims for you.
+  aim = null
+  pace = 1
+  harm = 1
+  tough = 1
   discs = []
   sites = city.sites.map((s) => ({ ...s, used: false }))
   constructor(total = 0, random = Math.random, origin = start) {
@@ -96,13 +101,13 @@ export class Game {
         p = center(choices[Math.floor(this.random() * choices.length)])
         if (this.mobs.every((m) => distance(p, m) > 1.65)) break
       }
-    const hp = base.hp * (1 + 0.18 * this.wave)
+    const hp = base.hp * this.tough * (1 + 0.18 * this.wave)
     this.mobs.push({
       ...p,
       kind,
       hp,
       max: hp,
-      speed: base.speed * (0.9 + 0.18 * this.random() + this.t * 0.0018),
+      speed: base.speed * this.pace * (0.9 + 0.18 * this.random() + this.t * 0.0018),
       dir: 0,
       offset: this.random() * 6,
       flash: 0,
@@ -113,6 +118,7 @@ export class Game {
   hurt(damage) {
     if (this.t < this.hurtEnd || this.t < this.dashEnd) return
     const p = this.hero
+    damage = Math.round(damage * this.harm)
     p.hp = Math.max(0, p.hp - damage)
     this.hurtEnd = this.t + 0.84
     this.flashEnd = this.t + 0.28
@@ -208,8 +214,8 @@ export class Game {
           dist = d
         }
       }
-      if (nearest) {
-        const a = (p.dir = Math.atan2(nearest.z - p.z, nearest.x - p.x))
+      if (this.aim ? this.aim.hold : nearest) {
+        const a = (p.dir = this.aim?.dir ?? Math.atan2(nearest.z - p.z, nearest.x - p.x))
         const arc = ((32 + r.fan * 12) * Math.PI) / 180
         this.nextHit = this.t + 0.69 / 1.25 ** r.tempo
         this.effect('cone', p, 0.24, { a, arc, reach })
@@ -300,8 +306,17 @@ export class Game {
       return true
     })
   }
-  step(dt, dx = 0, dz = 0, dash = false) {
+  // New zombies per second.
+  get rhythm() {
+    return 1.32 + this.t * 0.017
+  }
+  // How much the weapon weighs on your legs.
+  get stride() {
+    return 1
+  }
+  step(dt, dx = 0, dz = 0, dash = false, aim = null) {
     if (this.state !== 'playing') return
+    this.aim = aim
     this.t = Math.min(this.duration, this.t + dt)
     if (this.t >= this.duration) {
       this.state = this.hero.look ? 'lost' : 'won'
@@ -310,9 +325,11 @@ export class Game {
     const p = this.hero
     this.fx = this.fx.filter((f) => this.t - f.at < f.life)
     p.moving = dx !== 0 || dz !== 0
-    if (p.moving && (p.look || this.nextHit - this.t < 0.46)) p.dir = Math.atan2(dz, dx)
+    if (p.moving) this.walk = Math.atan2(dz, dx)
+    if (aim) p.dir = aim.dir
+    else if (p.moving && (p.look || this.nextHit - this.t < 0.46)) p.dir = Math.atan2(dz, dx)
     if (dash && this.nextDash <= this.t) {
-      this.dashAngle = p.moving ? Math.atan2(dz, dx) : p.dir
+      this.dashAngle = p.moving ? this.walk : p.dir
       this.dashEnd = this.t + 0.22
       this.dashCD = this.dashTime - 0.45 * this.ranks.shoes
       this.nextDash = this.t + this.dashCD
@@ -321,7 +338,7 @@ export class Game {
       this.effect('trail', p, 0.22)
       move(p, dt * 23 * Math.cos(this.dashAngle), dt * 23 * Math.sin(this.dashAngle))
     } else {
-      const k = (dt * 5.45 * (1 + 0.15 * this.ranks.shoes)) / Math.max(1, Math.hypot(dx, dz))
+      const k = (dt * 5.45 * this.stride * (1 + 0.15 * this.ranks.shoes)) / Math.max(1, Math.hypot(dx, dz))
       move(p, k * dx, k * dz)
     }
     if (this.t >= this.nextFlow) {
@@ -345,7 +362,7 @@ export class Game {
               ? 'roto'
               : 'fiber'
       this.spawn(kind)
-      this.nextSpawn = this.t + 1 / (1.32 + this.t * 0.017)
+      this.nextSpawn = this.t + 1 / this.rhythm
     }
     this.attack(dt)
     this.pursue(dt)

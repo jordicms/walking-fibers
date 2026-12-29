@@ -218,6 +218,6 @@ export class Plaza {
       Object.assign(m, onPlaza(u, v), { dir: Math.PI })
     }
     this.game.state = 'playing'
-    this.game.notice(this.game.hero.look === 'fede' ? '¡A por tu colega!' : '¡A por Fede!', 1.7)
+    this.game.notice('¡Defiende la terraza!', 2.6)
   }
 }

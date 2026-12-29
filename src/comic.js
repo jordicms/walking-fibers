@@ -557,7 +557,7 @@ export function drawMap(canvas, g, full = false) {
     ctx.stroke()
     ctx.restore()
   }
-  if (g.phase) {
+  if (g.phase && g.guide) {
     const a = g.guide.target
     ring(ctx, a.x, a.z, 3.1 * k, yellow, ink, k * 0.5)
     if (full)

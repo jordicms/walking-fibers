@@ -508,7 +508,65 @@ button.choice:active {
 #dash i {
   font-size: 27px;
 }
-#stick {
+#aim {
+  position: absolute;
+  pointer-events: none;
+}
+[data-view='playing'] #overlay {
+  cursor: crosshair;
+}
+/* The weapon in your hands: what it is doing now, and how much of it is left. */
+#arm {
+  left: var(--g);
+  bottom: calc(var(--g) + 62px);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 12px;
+  width: 172px;
+  font-size: 17px;
+  line-height: 1;
+  pointer-events: none;
+}
+#arm[hidden],
+#nextArm[hidden] {
+  display: none;
+}
+#arm > i {
+  font-size: 25px;
+  color: var(--yellow);
+}
+#arm > div {
+  flex: 1;
+  display: grid;
+  gap: 5px;
+  white-space: nowrap;
+}
+#arm .bar {
+  flex: none;
+  height: 7px;
+}
+#gauge {
+  display: block;
+  height: 100%;
+  background: var(--yellow);
+}
+#nextArm {
+  position: absolute;
+  left: 50%;
+  bottom: var(--g);
+  transform: translateX(-50%);
+  margin: 0;
+  width: auto;
+  padding: 9px 20px;
+  font-size: 20px;
+  white-space: nowrap;
+}
+.range #zone {
+  display: none;
+}
+#stick,
+#sight {
   position: fixed;
   transform: translate(-50%, -50%);
   width: 107px;
@@ -517,13 +575,17 @@ button.choice:active {
   background: #27263666;
   border: 3px solid #fff9;
 }
-#stick div {
+#stick div,
+#sight div {
   width: 43px;
   height: 43px;
   background: var(--cream);
   border: 3px solid var(--ink);
   border-radius: 100%;
   margin: 29px;
+}
+#sight div {
+  background: var(--pink);
 }
 /* Dialogs */
 #shade {
@@ -919,6 +981,14 @@ body[data-view='map'] #tools {
   }
   #dash i {
     font-size: 32px;
+  }
+}
+@media (pointer: coarse), (max-width: 560px) {
+  #arm {
+    bottom: 62px;
+    width: 146px;
+    font-size: 14px;
+    padding: 6px 9px;
   }
 }
 #atlasScroll {
@@ -1324,6 +1394,42 @@ body[data-view='map'] #tools {
   margin: 9px 0 15px;
   line-height: 1.26;
 }
+#panel .profile .big + .big {
+  margin-top: 12px;
+}
+.verb {
+  font-weight: 800;
+}
+#panel .profile .verb {
+  margin: 8px 0;
+}
+.marks {
+  margin: 0;
+  display: grid;
+  gap: 5px;
+}
+.marks div {
+  display: grid;
+  grid-template-columns: 5em 1fr;
+  align-items: center;
+}
+.marks dd {
+  margin: 0;
+  display: flex;
+  gap: 4px;
+}
+.marks i {
+  width: 22px;
+  height: 9px;
+  background: currentColor;
+  opacity: 0.2;
+}
+.marks .on {
+  opacity: 1;
+}
+#panel .profile .condition {
+  margin-bottom: 10px;
+}
 .condition {
   background: var(--ink);
   color: var(--yellow);
@@ -1505,6 +1611,11 @@ body[data-view='crew'] #tools {
   white-space: nowrap;
   letter-spacing: 0.02em;
   text-transform: uppercase;
+}
+#objective {
+  --done: 0%;
+  border-bottom: 4px solid transparent;
+  border-image: linear-gradient(to right, var(--aqua) var(--done), #ffffff38 var(--done)) 1;
 }
 #objective:not([hidden]) + #message {
   top: calc(var(--g) + 112px);

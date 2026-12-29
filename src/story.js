@@ -43,10 +43,11 @@ export function opening(look, touch = false) {
     [look, comeback[look]],
     [
       'El plan',
-      (touch ? 'Arrastra para moverte. ' : 'Muévete con WASD o las flechas. ') +
-        'Sigue la línea amarilla hasta El Corb. ' +
-        crew[look].aim +
-        ' Pisa las estrellas para mejorar tu arma.',
+      (touch
+        ? 'Pulgar izquierdo para moverte, derecho para apuntar. '
+        : 'WASD para moverte, ratón para apuntar. ') +
+        crew[look].verb +
+        '. Despeja la terraza y sigue la línea amarilla hasta El Corb.',
     ],
   ]
 }
@@ -66,8 +67,7 @@ export function concert(look) {
     ['Robe zombi', 'La salida es libre, compañero. Son treinta pavos de gastos de gestión.'],
     [
       'El plan',
-      'Acércate y rompe los dos altavoces. Sal de los círculos rojos antes del golpe de bajo. Después corre hasta ' +
-        (alt ? 'tu colega.' : 'Fede.'),
+      'Rompe los dos altavoces y vacía la pista. Sal de los círculos rojos antes del golpe de bajo. Y ojo, que el Revisor anda pidiendo billetes.',
     ],
   ]
 }

@@ -1,4 +1,5 @@
-import { Chapter } from './chapter.js'
+import { Chapter, Practice } from './chapter.js'
+import { Aim } from './aim.js'
 import { crew, ids, finishRun } from './crew.js'
 import { opening, concert, portrait } from './story.js'
 import { Plaza } from './plaza.js'
@@ -78,6 +79,7 @@ const stats = {
   best: 0,
   audio: true,
   look: 'moderno',
+  assist: false,
   light: matchMedia('(pointer:coarse)').matches,
 }
 try {
@@ -220,8 +222,11 @@ let game,
   joy,
   dash = false
 const keys = new Set()
+const aim = new Aim($('aim'))
 function resetInput() {
   keys.clear()
+  aim.reset()
+  $('sight').hidden = true
   joy = null
   dash = false
   $('stick').hidden = true
@@ -315,9 +320,30 @@ function startGame() {
   game = new Game(stats.total, Math.random, origin)
   launch(origin ? tour[visiting].a : undefined)
 }
+// The weapon, as the HUD shows it.
+function dressArm() {
+  const range = game instanceof Practice
+  $('objective').hidden = !game.phase
+  $('arm').querySelector('i').innerHTML = icon(game.weapon?.icon ?? 'horn')
+  $('nextArm').hidden = !range
+  if (range) $('nextArm').querySelector('span').textContent = game.weapon.name.split(' ·')[0] + ' · Cambiar'
+  document.body.classList.toggle('range', range)
+}
+function practice(id) {
+  game = new Practice(id)
+  launch(terraceAngle)
+}
+$('nextArm').onclick = () => {
+  if (view !== 'playing') return
+  game.arm(ids[(ids.indexOf(game.hero.look) + 1) % ids.length])
+  game.notice(game.weapon.weapon, 1.6)
+  dressArm()
+  updateAt = 0
+  document.activeElement?.blur()
+}
 function launch(angle) {
   show('playing')
-  $('objective').hidden = !game.phase
+  dressArm()
   setting()
   world.orient(angle)
   world.resize()
@@ -340,6 +366,21 @@ function faces() {
     'La peña · ' + stats.unlocked.length + '/9 <b>' + crew[stats.selected].name + icon('right') + '</b>'
   $('chapterTitle').textContent = stats.selected === 'fede' ? 'Vuelve al Corb' : 'Rescata a Fede'
 }
+const marks = (h) =>
+  '<dl class="marks">' +
+  ['Daño', 'Alcance', 'Ritmo']
+    .map(
+      (name, i) =>
+        '<div><dt>' +
+        name +
+        '</dt><dd aria-label="' +
+        h.marks[i] +
+        ' de 5">' +
+        [1, 2, 3, 4, 5].map((n) => '<i class="' + (n <= h.marks[i] ? 'on' : '') + '"></i>').join('') +
+        '</dd></div>',
+    )
+    .join('') +
+  '</dl>'
 function selectCrew(id) {
   const grid = ids
     .map(
@@ -374,7 +415,11 @@ function selectCrew(id) {
       '</p><h3>' +
       icon(h.icon) +
       h.weapon +
-      '</h3><p>' +
+      '</h3><p class="verb">' +
+      h.verb +
+      '</p>' +
+      marks(h) +
+      '<p>' +
       h.aim +
       '</p><p><b>Mejora</b> · ' +
       h.boost +
@@ -382,6 +427,7 @@ function selectCrew(id) {
       (available
         ? btn('pick', 'Elegir', 'play')
         : '<div class="condition">' + icon('lock') + h.unlock + '</div>') +
+      btn('try', 'Probar arma', 'horn', true) +
       '</div></div>',
     'crewPanel',
   )
@@ -389,6 +435,7 @@ function selectCrew(id) {
     button.onclick = () => selectCrew(button.dataset.hero)
     if (button.dataset.hero === id) button.focus({ preventScroll: true })
   }
+  $('try').onclick = () => practice(id)
   if (available)
     $('pick').onclick = () => {
       stats.selected = id
@@ -453,7 +500,7 @@ function finishScene() {
   if (plaza) {
     plaza.release()
     plaza = plazaView = null
-    $('objective').hidden = false
+    dressArm()
   } else game.beginConcert()
   updateAt = 0
   resume()
@@ -503,15 +550,24 @@ $('story').onclick = (e) => {
   if (plaza && e.target === $('story')) nextLine()
 }
 $('skip').onclick = finishScene
-function playChapter() {
-  game = new Chapter(stats.selected, stats.total)
+function playChapter(checkpoint) {
+  game = new Chapter(stats.selected, stats.total, Math.random, checkpoint)
+  if (checkpoint) game.beginConcert()
   launch(terraceAngle)
 }
+const advice = () =>
+  ({
+    terrace: 'No te quedes quieto: rodéalos y dispara mientras te mueves.',
+    street: 'Pisa las estrellas para curarte y subir de nivel.',
+    concert: 'Esquiva con el impulso cuando se llene el círculo rojo.',
+    boss: 'Cuando el Revisor se pare y marque una línea, apártate hacia un lado.',
+  })[game.phase] ?? 'Ya casi estaba.'
 function chapterResult() {
   const earned = finishRun(stats, game)
   save()
   const win = game.state === 'won',
     asFede = game.hero.look === 'fede'
+  const saved = !win && game.checkpoint
   const title = win
     ? asFede
       ? '¡A salvo los dos!'
@@ -533,13 +589,7 @@ function chapterResult() {
         ? '<div class="quip">' +
           portrait('fede') +
           '<p>«Che, ¿volvemos al Campanar? Me dejé el tercio a medias.»</p></div>'
-        : '<p>' +
-          game.goal +
-          '. ' +
-          (game.phase === 'street'
-            ? 'Pisa las estrellas para curarte y subir de nivel.'
-            : 'Esquiva con el impulso cuando se llene el círculo rojo.') +
-          '</p>') +
+        : '<p>' + game.goal + '. ' + advice() + '</p>') +
       (earned.length
         ? '<div class="rewards"><strong>Se unen a la peña</strong>' +
           earned.map((id) => '<span>' + portrait(id) + crew[id].name + '</span>').join('') +
@@ -547,7 +597,13 @@ function chapterResult() {
         : '') +
       '<div class="again">' +
       (win && !asFede ? btn('fedeRun', 'Jugar con Fede', 'play') : '') +
-      btn('retry', win ? 'Jugar otra vez' : 'Reintentar', 'retry', win) +
+      (saved ? btn('again', 'Volver al concierto', 'play') : '') +
+      btn(
+        'retry',
+        win ? 'Jugar otra vez' : saved ? 'Desde el principio' : 'Reintentar',
+        'retry',
+        win || !!saved,
+      ) +
       btn('home', 'Menú', 'exit', true) +
       '</div>',
     'result',
@@ -558,7 +614,8 @@ function chapterResult() {
       save()
       playChapter()
     }
-  $('retry').onclick = playChapter
+  if (saved) $('again').onclick = () => playChapter(saved)
+  $('retry').onclick = () => playChapter()
   $('home').onclick = menu
 }
 
@@ -574,13 +631,21 @@ $('credits').onclick = () => {
 $('how').onclick = () => {
   const touch = matchMedia('(pointer:coarse)').matches
   const tips = [
-    ['horn', 'El arma ataca sola. ' + crew[stats.selected].aim],
     [
       'shoe',
       touch
-        ? 'Arrastra para moverte. Toca la doble flecha para esquivar.'
-        : 'Muévete con WASD o las flechas. Pulsa espacio para esquivar.',
+        ? 'Pulgar izquierdo para moverte. Toca la doble flecha para esquivar.'
+        : 'Muévete con WASD o las flechas. Pulsa espacio o el botón derecho para esquivar.',
     ],
+    [
+      'horn',
+      (touch
+        ? 'Pulgar derecho para apuntar y atacar. '
+        : 'Apunta con el ratón y mantén pulsado para atacar. ') +
+        crew[stats.selected].verb +
+        '.',
+    ],
+    ['skull', 'Cada tramo pide un número de zombis. Sin cumplirlo no se abre el siguiente.'],
     [
       'retry',
       touch
@@ -650,14 +715,12 @@ function pause() {
     'Pausa',
     '<p>' +
       (game.phase ? game.goal : game.waves[game.wave][1]) +
-      ' · ' +
-      clock(game.t) +
-      ' / ' +
-      clock(game.duration) +
+      (game.duration < Infinity ? ' · ' + clock(game.t) + ' / ' + clock(game.duration) : '') +
       '</p>' +
       (game.phase ? '<small>' + game.weapon.weapon + ' · ' + game.weapon.aim + '</small>' : '') +
       btn('resume', 'Continuar', 'play') +
       btn('inspect', 'Ver mapa', 'map', true) +
+      btn('assist', 'Apuntado · ' + (stats.assist ? 'Asistido' : 'Manual'), 'horn', true) +
       btn('light', 'Modo ligero · ' + (stats.light ? 'Sí' : 'No'), 'bolt', true) +
       btn('restyle', 'Estética · ' + look.name, 'brush', true) +
       btn('abandon', 'Salir al menú', 'exit', true),
@@ -674,7 +737,16 @@ function pause() {
     $('light').setAttribute('aria-pressed', String(stats.light))
     $('light').innerHTML = icon('bolt') + 'Modo ligero · ' + (stats.light ? 'Sí' : 'No')
   }
-  $('abandon').onclick = menu
+  $('assist').onclick = () => {
+    stats.assist = !stats.assist
+    save()
+    $('assist').innerHTML = icon('horn') + 'Apuntado · ' + (stats.assist ? 'Asistido' : 'Manual')
+  }
+  $('abandon').onclick = () => {
+    const from = game instanceof Practice && game.hero.look
+    menu()
+    if (from) selectCrew(from)
+  }
 }
 function map() {
   if (view === 'map') return resume()
@@ -773,14 +845,18 @@ function upgrade() {
     '<div id="choices">' + buttons.join('') + '</div>',
     'upgrade',
   )
+  // The card opens under the fingers in the middle of a fight. Give it a moment.
+  const shown = performance.now()
   for (const el of document.querySelectorAll('.choice'))
     el.onclick = () => {
+      if (performance.now() - shown < 300) return
       game.choose(Number(el.dataset.choice))
       resume()
     }
 }
 function end() {
-  stats.total += game.kills
+  // After going back to the concert, the first zombies were already counted.
+  stats.total += game.kills - (game.counted ?? 0)
   stats.best = Math.max(stats.best, game.kills)
   if (game.phase) return chapterResult()
   save()
@@ -833,6 +909,14 @@ function zone(p) {
 }
 function paint() {
   drawGame(world, game)
+  if (game.state !== 'intro') aim.draw(world, game, stats.assist)
+  else aim.clear()
+  const gauge = game.gauge
+  if (gauge) {
+    $('gauge').style.width = 100 * gauge.value + '%'
+    if ($('armState').textContent !== gauge.text) $('armState').textContent = gauge.text
+  }
+  $('arm').hidden = !gauge
   if (game.t >= updateAt) {
     updateAt = game.t + 0.1
     drawMap($('minimap'), game)
@@ -843,8 +927,10 @@ function paint() {
           ? 'El Corb'
           : zone(game.hero)
     if (game.phase)
-      $('objective').textContent = game.goal + (game.phase !== 'concert' ? ' · ' + game.remaining + ' m' : '')
-    $('timer').textContent = clock(game.phase ? Math.ceil(game.duration - game.t) : game.t)
+      $('objective').textContent = game.goal + (game.route.length ? ' · ' + game.remaining + ' m' : '')
+    if (game.phase) $('objective').style.setProperty('--done', 100 * game.progress + '%')
+    $('timer').textContent =
+      game.duration === Infinity ? '∞' : clock(game.phase ? Math.ceil(game.duration - game.t) : game.t)
     $('ko').textContent = game.kills
     $('hp').textContent = game.hero.hp
     $('health').style.width = (100 * game.hero.hp) / game.maxHealth + '%'
@@ -902,9 +988,14 @@ window.addEventListener('keydown', (e) => {
   if (view !== 'playing') return
   if (code === 'KeyQ' || code === 'KeyE') world.rotate(code === 'KeyQ' ? -1 : 1)
   if (code === 'Space') dash = true
+  if (code === 'KeyJ') aim.key = true
+  if (code === 'KeyN' && !$('nextArm').hidden) $('nextArm').click()
   keys.add(code)
 })
-window.addEventListener('keyup', (e) => keys.delete(e.code))
+window.addEventListener('keyup', (e) => {
+  keys.delete(e.code)
+  if (e.code === 'KeyJ') aim.key = false
+})
 window.addEventListener('blur', () => {
   resetInput()
   pause()
@@ -936,30 +1027,59 @@ $('dash').onpointerdown = (e) => {
 }
 $('overlay').onpointerdown = (e) => {
   if (plaza?.canPlay) finishScene()
-  if (joy || view !== 'playing') return
+  if (view !== 'playing') return
+  if (e.pointerType === 'mouse') {
+    point(e)
+    if (e.button === 0) aim.held = true
+    if (e.button === 2) dash = true
+    return
+  }
+  // Left thumb walks, right thumb aims. With the game aiming, both walk.
+  aim.mouse = null
+  const right = !stats.assist && e.clientX > innerWidth / 2
+  if (right ? aim.stick : joy) return
   $('overlay').setPointerCapture(e.pointerId)
-  joy = { id: e.pointerId, x: e.clientX, y: e.clientY, u: 0, v: 0 }
-  const stick = $('stick')
-  stick.style.left = joy.x + 'px'
-  stick.style.top = joy.y + 'px'
+  const thumb = { id: e.pointerId, x: e.clientX, y: e.clientY, u: 0, v: 0 }
+  if (right) aim.stick = thumb
+  else joy = thumb
+  const stick = $(right ? 'sight' : 'stick')
+  stick.style.left = thumb.x + 'px'
+  stick.style.top = thumb.y + 'px'
   stick.firstElementChild.style.transform = 'none'
   stick.hidden = false
 }
 $('overlay').onpointermove = (e) => {
-  if (e.pointerId !== joy?.id) return
-  const dx = e.clientX - joy.x,
-    dy = e.clientY - joy.y,
-    r = Math.max(37, Math.hypot(dx, dy))
-  joy.u = dx / r
-  joy.v = dy / r
-  $('stick').firstElementChild.style.transform = 'translate(' + joy.u * 35 + 'px,' + joy.v * 35 + 'px)'
+  const thumb = [joy, aim.stick].find((t) => t?.id === e.pointerId)
+  if (!thumb) return
+  const dx = e.clientX - thumb.x,
+    dy = e.clientY - thumb.y,
+    r = Math.max(thumb === joy ? 37 : 62, Math.hypot(dx, dy))
+  thumb.u = dx / r
+  thumb.v = dy / r
+  $(thumb === joy ? 'stick' : 'sight').firstElementChild.style.transform =
+    'translate(' + thumb.u * 35 + 'px,' + thumb.v * 35 + 'px)'
 }
 $('overlay').onlostpointercapture = (e) => {
   if (e.pointerId === joy?.id) {
     joy = null
     $('stick').hidden = true
   }
+  if (e.pointerId === aim.stick?.id) {
+    aim.stick = null
+    $('sight').hidden = true
+  }
 }
+function point(e) {
+  aim.mouse = { x: e.clientX, y: e.clientY }
+  aim.held = view === 'playing' && !!(e.buttons & 1)
+}
+window.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'mouse') point(e)
+})
+window.addEventListener('pointerup', (e) => {
+  if (e.pointerType === 'mouse' && e.button === 0) aim.held = false
+})
+$('overlay').oncontextmenu = (e) => e.preventDefault()
 // The stage of the tour, moved up to clear the dialogue at the bottom.
 function concertStop() {
   const stop = tour.find((s) => s.id === 'concierto')
@@ -983,11 +1103,12 @@ function loop(now) {
       pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft') + (joy?.u || 0),
       pressed('KeyS', 'ArrowDown') - pressed('KeyW', 'ArrowUp') + (joy?.v || 0),
     )
+    const hands = stats.assist ? null : aim.read(world, game)
     const before = game.t
     let remain = Math.min(0.12, (now - prevTime) / 1000)
     while (remain > 0) {
       const step = Math.min(1 / 60, remain)
-      game.step(step, dx, dz, dash)
+      game.step(step, dx, dz, dash, hands)
       dash = false
       remain -= step
     }
