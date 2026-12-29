@@ -9,7 +9,7 @@ const css = await build({
 const js = await build({
   ...args,
   entryPoints: ['src/main.js'],
-  loader: { '.webp': 'dataurl', '.mp3': 'dataurl', '.bin': 'binary' },
+  loader: { '.webp': 'dataurl', '.svg': 'dataurl', '.mp3': 'dataurl', '.bin': 'binary' },
 })
 const licenses = await Promise.all(
   ['three', '@fontsource/barlow-condensed', '@fontsource/jersey-10', '@fontsource/jersey-15'].map(

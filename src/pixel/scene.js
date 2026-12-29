@@ -1,9 +1,10 @@
-import { corb, rescue, stage, onPlaza, campanar } from '../locations.js'
+import { corb, rescue, stage, onPlaza, campanar, mic, amps, landingZone, drumSeat } from '../locations.js'
 import { enemies, distance } from '../game.js'
 import { ids } from '../crew.js'
 import { screenVector, sin } from '../world.js'
 import { pixelSprite, twice, item, undead, W, H, footX, footY } from './sprites.js'
 import { lightAt } from './lights.js'
+import { figureScale, sizeOf, stageFraming } from './scale.js'
 
 const night = '#0b0a1a',
   milk = '#fffbe6',
@@ -18,7 +19,7 @@ const warm = [1, 0.72, 0.42],
 
 // Everything below is measured in art pixels: one unit is one block on the screen.
 // `low` is a layer under the characters, where the look has one.
-let c, low, rig, world, ground
+let c, low, rig, world, ground, scale
 let casting = false
 function open(w) {
   world = w
@@ -31,6 +32,7 @@ function open(w) {
   low = rig.floor ?? c
   rig.wipe?.()
   ground = w.stop ? Math.sin(w.stop.tilt) : sin
+  scale = figureScale(metre())
 }
 const at = (x, y, z) => rig.dot(world.place(x, y, z))
 // Art pixels in a metre.
@@ -53,6 +55,7 @@ function ring(tone, x, z, r, { dash = 0, thick = 1, turn = 0, y = 0 } = {}) {
 }
 // Checkerboard fill, the transparency of the 16 bits.
 function disc(tone, x, z, r, sparse = false) {
+  if (r <= 0) return
   const [cx, cy] = at(x, 0, z),
     rx = r * metre(),
     ry = rx * ground
@@ -136,11 +139,14 @@ function sign(words, x, y) {
 function put(name, x, y, z, flip = false) {
   const [u, v] = at(x, y, z)
   const s = item(name)
-  if (rig.item && casting) return rig.item(s, u, v, x, z, at(x, 0, z)[1])
+  const k = Math.max(0.68, scale)
+  if (rig.item && casting) return rig.item(s, u, v, x, z, at(x, 0, z)[1], k)
+  const width = Math.round(s.width * k),
+    height = Math.round(s.height * k)
   c.save()
   c.translate(u, v)
   if (flip) c.scale(-1, 1)
-  c.drawImage(s, -Math.floor(s.width / 2), -Math.floor(s.height / 2))
+  c.drawImage(s, -Math.floor(width / 2), -Math.floor(height / 2), width, height)
   c.restore()
 }
 
@@ -175,15 +181,16 @@ function actor(
     shade = level(x, z),
     pose = '',
     white,
-    big = 1,
+    big = sizeOf(kind),
     hop = 0,
     alpha = 1,
     hidden,
   } = {},
 ) {
   const [u, v] = at(x, y, z)
-  const boss = kind === 'boss' ? 2 : 1,
-    k = boss * big
+  const boss = kind === 'boss' ? 2 : 1
+  const k = scale * big
+  big = k / boss
   if (u < -40 * k || u > rig.cols + 40 * k || v < -8 || v > rig.rows + 48 * k) return [u, v]
   let s = pixelSprite(kind, frame, white ? 0 : shade, pose)
   if (white && !rig.actor) s = flash(s)
@@ -191,10 +198,10 @@ function actor(
   const rx = 9 * k
   low.fillStyle = night
   low.globalAlpha = 0.5 * alpha
-  if (pose !== 'back')
+  if (pose !== 'back' && !y)
     for (let i = -2; i <= 2; i++) {
       const w = rx - Math.abs(i) * (i % 2 ? 2 : 2.5)
-      low.fillRect(Math.round(u - w), v + i * k, Math.round(w * 2), k)
+      low.fillRect(Math.round(u - w), v + Math.round(i * k), Math.round(w * 2), Math.ceil(k))
     }
   low.globalAlpha = 1
   if (rig.actor) {
@@ -270,12 +277,12 @@ function speaker(x, z, { broken, white, t = 0, live } = {}) {
   let s = amp(broken)
   if (white && !rig.actor) s = flash(s)
   const beat = live && !broken && Math.sin(t * 20) > 0.3 ? 1 : 0
-  if (rig.actor) rig.actor(s, u, v - beat, { x, z, white, ax: 12, ay: 36 })
-  else c.drawImage(s, u - 12, v - 36 - beat)
+  if (rig.actor) rig.actor(s, u, v - beat, { x, z, white, ax: 12, ay: 36, big: scale })
+  else c.drawImage(s, u - 12 * scale, v - 36 * scale - beat, 24 * scale, 38 * scale)
   if (broken)
     for (let i = 0; i < 4; i++) {
       const k = (t * 0.7 + i / 4) % 1
-      px(k < 0.4 ? '#6f7fb0' : '#3a3c73', u - 4 + Math.sin(i * 5 + t) * 4, v - 26 - k * 22, 3, 3)
+      px(k < 0.4 ? '#6f7fb0' : '#3a3c73', u - 4 + Math.sin(i * 5 + t) * 4, v - 26 * scale - k * 22, 3, 3)
     }
 }
 
@@ -306,7 +313,11 @@ function boom(f, k) {
 export function drawGame(w, g) {
   const p = g.hero,
     t = g.t
-  w.draw(p)
+  if (g.phase && g.phase !== 'practice' && w.w < w.h) {
+    const [side] = screenVector(stage.x - p.x, stage.z - p.z)
+    const { zoom, pan } = stageFraming(w.w, w.baseScale, distance(stage, p), side)
+    w.draw(p, null, zoom, pan)
+  } else w.draw(p)
   open(w)
   rig.begin()
   // The hero carries a light, and so does everything you have to look at.
@@ -326,7 +337,12 @@ export function drawGame(w, g) {
     if (f.type === 'cone')
       rig.light(f.x + Math.cos(f.a) * 2, 1.5, f.z + Math.sin(f.a) * 2, f.reach * 1.1, warm, 0.7 * k)
   }
-  if (g.phase === 'concert') beams(t)
+  const show = seen(stage, 10)
+  if (show) {
+    beams(t)
+    if (g.leap) rig.light(landingZone.x, 1, landingZone.z, 5, hot, 1.8)
+    rig.light(stage.x - 1, 4, stage.z, 8, warm, 0.95)
+  }
   if (rig.watch) glows(g, seen)
   rig.render(t)
   rig.watch?.(g, api)
@@ -347,18 +363,20 @@ export function drawGame(w, g) {
   }
   for (const a of g.mobs) {
     if (!a.warning || !seen(a, 9)) continue
-    const fill = 1 - (a.warning.end - t) / 0.78
-    if (a.kind === 'roto') {
-      disc(red, a.x, a.z, 3.8, true)
-      disc(red, a.x, a.z, 3.8 * fill)
-      ring(red, a.x, a.z, 3.8, { thick: 2 })
+    const fill = 1 - (a.warning.end - t) / a.warning.windup
+    const radius = a.warning.radius
+    if (radius) {
+      disc(red, a.x, a.z, radius, true)
+      disc(red, a.x, a.z, radius * fill)
+      ring(red, a.x, a.z, radius, { thick: 2 })
     } else {
       stripe('#96343b', a.x, a.z, a.warning.aim, 9, 5, 3)
       stripe(red, a.x, a.z, a.warning.aim, 9 * fill, 5, 2)
     }
   }
+  if (show) band(t, g.phase ? g.frontman : mic)
   if (g.phase) street(g, cast, later, seen)
-  ring(gold, p.x, p.z, 0.95, { dash: 1.27, turn: t })
+  ring(gold, p.x, p.z, 0.76, { dash: 1.27, turn: t })
   for (const d of g.drops) {
     if (!seen(d, 1)) continue
     const hop = Math.max(0, 1 - (t - d.at) * 2.4)
@@ -384,7 +402,7 @@ export function drawGame(w, g) {
           white: a.flash > t,
           shade: roof ? 2 : Math.min(level(a.x, a.z), d < 7 ? 1 : 2),
         })
-        rig.note?.(a, s, facing)
+        rig.note?.(a, s, facing, (scale * sizeOf(a.kind)) / (a.kind === 'boss' ? 2 : 1))
       },
     ])
   }
@@ -400,7 +418,7 @@ export function drawGame(w, g) {
         white: blink,
       })
       const [u, v] = at(p.x, 0, p.z),
-        y = v - 50 + ((t * 3) & 1)
+        y = v - Math.round(40 * scale) - 7 + ((t * 3) & 1)
       px(night, u - 5, y - 1, 11, 3)
       px(night, u - 3, y + 1, 7, 3)
       px(night, u - 1, y + 3, 3, 3)
@@ -424,10 +442,10 @@ export function drawGame(w, g) {
   rig.after?.(g, t)
   for (const paint of later) paint()
   for (const a of [...g.mobs, ...(g.phase === 'concert' ? g.speakers : [])]) {
-    if (!(a.hp > 0 && a.hp < a.max) || !seen(a, 2) || w.behindRoof(a)) continue
+    if (a.hp <= 0 || (a.hp >= a.max && a.kind !== 'robe') || !seen(a, 2) || w.behindRoof(a)) continue
     const [u, v] = at(a.x, 0, a.z),
-      n = a.kind === 'boss' ? 40 : a.kind ? 16 : 22,
-      y = v - (a.kind === 'boss' ? 88 : a.kind ? 44 : 42)
+      n = a.kind === 'boss' || a.kind === 'robe' ? 34 : a.kind === 'amp' ? 20 : 14,
+      y = v - Math.round(40 * scale * sizeOf(a.kind)) - 3
     px(night, u - n / 2 - 1, y - 1, n + 2, 4)
     px('#451a33', u - n / 2, y, n, 2)
     px(a.kind ? red : gold, u - n / 2, y, Math.max(1, Math.round((n * a.hp) / a.max)), 2)
@@ -437,7 +455,13 @@ export function drawGame(w, g) {
     const k = (t - f.at) / f.life
     if (k > 0.8 && (t * 20) & 1) continue
     const [u, v] = at(f.x, 0, f.z)
-    text(f.text, u, v - 46 - k * 16, f.type === 'damage' ? red : mint, f.type === 'damage' ? milk : night)
+    text(
+      f.text,
+      u,
+      v - 41 * scale - 6 - k * 16,
+      f.type === 'damage' ? red : mint,
+      f.type === 'damage' ? milk : night,
+    )
   }
   if (t < g.flashEnd) {
     c.fillStyle = red
@@ -469,6 +493,7 @@ function ghost(p, f, k) {
     right: right(p.dir),
     alpha: 0.1 + 0.5 * k,
     mode: 3,
+    big: scale,
     tone: [0.05 + 0.2 * k, 0.25 + 0.45 * k, 0.35 + 0.35 * k],
   })
 }
@@ -550,9 +575,12 @@ function shot(b, t) {
     const [u, v] = at(b.x, y, b.z),
       [i, j] = screenVector(Math.cos(b.a), Math.sin(b.a))
     const n = Math.hypot(i, j * sin)
-    for (let k = -9; k <= 9; k++) px(night, u + (i * k) / n - 1, v + (j * sin * k) / n - 1, 3, 3)
-    for (let k = -9; k <= 9; k++)
-      px(k > 5 ? milk : '#c6d3e3', u + (i * k) / n, v + (j * sin * k) / n, k > 6 ? 2 : 1, k > 6 ? 2 : 1)
+    const length = Math.round(9 * Math.max(0.68, scale))
+    for (let k = -length; k <= length; k++) px(night, u + (i * k) / n - 1, v + (j * sin * k) / n - 1, 3, 3)
+    for (let k = -length; k <= length; k++) {
+      const tip = k > length - 3 ? 2 : 1
+      px(k > length - 4 ? milk : '#c6d3e3', u + (i * k) / n, v + (j * sin * k) / n, tip, tip)
+    }
     return
   }
   let name = ammo[b.id]
@@ -570,22 +598,23 @@ function beams(t) {
     const x = stage.x - 3 + Math.sin(t * 1.3 + i * 2) * 2,
       z = stage.z + (i - 1) * 4 + Math.sin(t * 1.9 + i) * 1.5
     rig.light(x, 1.5, z, 6, tone, 0.85)
-    rig.spotlight?.([stage.x - 0.6, 5.6, stage.z + (i - 1) * 3.4], [x - 1.5, 0, z], tone)
+    rig.spotlight?.([stage.x - 1.8, 6.56, stage.z + (i - 1) * 3.4], [x - 1.5, 0, z], tone)
   }
 }
-function singer(t) {
-  const x = stage.x - 0.9,
-    z = stage.z + Math.sin(t * 0.9) * 0.5
+function band(t, frontman) {
+  actor('drummer', drumSeat.x, drumSeat.z, { y: drumSeat.y, frame: walk(t, 9), shade: 0 })
+  actor('bassist', stage.x - 0.55, stage.z - 2.85, { y: 1.05, frame: walk(t, 5), shade: 0 })
+  actor('guitarist', stage.x - 0.6, stage.z + 2.9, { y: 1.05, right: false, frame: walk(t, 6), shade: 0 })
+  if (!frontman) return
+  const { x, y, z, f = 0 } = frontman
   actor('robe', x, z, {
-    y: 1.05,
+    y,
     right: false,
     frame: walk(t, 7),
     shade: 0,
-    hop: Math.max(0, Math.sin(t * 12)) * 2,
+    hop: Math.max(0, Math.sin(t * 12)) * 2 * scale * (1 - f),
+    big: 1.15 + (sizeOf('robe') - 1.15) * f,
   })
-  const [u, v] = at(x, 1.05, z)
-  px('#6f7fb0', u - 13, v - 25, 1, 26)
-  px(night, u - 14, v - 28, 3, 4)
 }
 function street(g, cast, later, seen) {
   const t = g.t
@@ -604,7 +633,11 @@ function street(g, cast, later, seen) {
           hop: free ? Math.max(0, Math.sin(t * 8)) * 4 : 0,
         }),
     ])
-    later.push(() => sign(g.friend === 'fede' ? 'Fede' : 'Tu colega', ...lift(at(rescue.x, 0, rescue.z), 42)))
+    later.push(() => {
+      const label = g.friend === 'fede' ? 'Fede' : 'Tu colega'
+      const name = free ? sign : text
+      name(label, ...lift(at(rescue.x, 0, rescue.z), Math.round(40 * scale) + 7))
+    })
   }
   if (g.phase === 'street' && seen(corb)) {
     disc(gold, corb.x, corb.z, 2.7, true)
@@ -618,7 +651,18 @@ function street(g, cast, later, seen) {
       () => speaker(a.x, a.z, { broken: a.hp <= 0, white: a.flash > t, t, live: g.phase === 'concert' }),
     ])
   }
-  if (g.phase === 'concert') cast.push([{ x: stage.x - 0.9, z: stage.z - 40 }, () => singer(t)])
+  if (g.leap) {
+    const { x, z, r } = landingZone
+    const fill = (t - g.leap.cue) / (g.leap.end - g.leap.cue)
+    disc(red, x, z, r, true)
+    disc(red, x, z, r * fill)
+    ring(red, x, z, r, { thick: 2 })
+  }
+  if (g.singer?.hp > 0 && seen(g.singer) && !world.behindRoof(g.singer)) {
+    const { x, z } = g.singer
+    ring(pink, x, z, 0.95, { dash: 1.27, turn: -t })
+    later.push(() => text('Robe', ...lift(at(x, 0, z), Math.round(40 * scale * sizeOf('robe')) + 13), gold))
+  }
   for (const d of g.warnings) {
     disc(red, d.x, d.z, d.r, true)
     disc(red, d.x, d.z, d.r * (1 - (d.end - t) / 1.35))
@@ -644,8 +688,8 @@ export function drawPerson(w, scene, a) {
   else if (a.sitting) pose = 'sit'
   else if (a.running && !a.zombie && !a.child && a.seed % 2 < 1.2) pose = 'panic'
   if (a.active || standing) {
-    disc(gold, a.x, a.z, 0.95, true)
-    ring(gold, a.x, a.z, 1, { dash: 1.27, turn: time })
+    disc(gold, a.x, a.z, 0.74, true)
+    ring(gold, a.x, a.z, 0.77, { dash: 1.27, turn: time })
   }
   const hop = a.active ? Math.max(0, Math.sin(time * 9)) * 3 : 0
   const shiver = a.bitten && (time * 20) & 1 ? 0.07 : 0
@@ -657,9 +701,9 @@ export function drawPerson(w, scene, a) {
     hop,
     alpha: a.alpha,
   })
-  if (a.bitten) scene.bite = [u, v - 52]
+  if (a.bitten) scene.bite = [u, v - 40 * scale - 8]
   const [x, feet] = w.place(a.x, 0, a.z)
-  return { x, y: feet - 40 * rig.block, feet }
+  return { x, y: feet - 40 * scale * rig.block, feet }
 }
 export function drawExtras(w, scene) {
   if (opened !== scene.time) open(w)
@@ -822,15 +866,16 @@ function stand(kind, x, y, frame, facing, shade = 0) {
   c.restore()
 }
 
-export function drawConcert(w, stopAt, t, hero, who) {
+export function drawConcert(w, stopAt, t, hero) {
   w.draw(stopAt, stopAt)
   open(w)
   rig.begin(stage.x, stage.z, 40)
   beams(t)
   rig.light(stage.x - 2, 3, stage.z, 8, [1, 0.5, 0.7], 1.2)
   rig.render(t)
-  for (const side of [-1, 1]) speaker(stage.x - 3, stage.z + side * 4.5, { t, live: true })
-  singer(who === 'Robe zombi' ? t : t * 0.35)
+  band(t, mic)
+  for (const a of amps) speaker(a.x, a.z, { t, live: true })
+  if (!hero) return
   const friend = hero === 'fede' ? 'tu' : 'fede'
   actor(hero, stage.x - 5.2, stage.z - 1.9, { right: true, shade: 0 })
   actor(friend, stage.x - 5, stage.z + 1.9, { right: false, shade: 0, pose: 'panic', frame: walk(t, 5) })

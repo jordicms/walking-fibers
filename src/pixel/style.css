@@ -612,6 +612,23 @@ html:root {
 :root #tour {
   background: none;
 }
+#rehearse {
+  font-size: clamp(18px, 2.1vw, 36px);
+}
+@media (max-width: 510px), (max-width: 600px) and (orientation: portrait) {
+  #rehearse {
+    position: absolute;
+    bottom: calc(100% + 15px);
+    left: 0;
+    width: 100%;
+    font-size: 21px;
+  }
+}
+:root #objective:not([hidden]) + #message.onStage {
+  top: auto;
+  bottom: 21%;
+  font-size: clamp(23px, 3.2vw, 40px);
+}
 :root #tour header {
   transform: none;
   text-transform: none;

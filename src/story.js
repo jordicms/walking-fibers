@@ -67,7 +67,7 @@ export function concert(look) {
     ['Robe zombi', 'La salida es libre, compañero. Son treinta pavos de gastos de gestión.'],
     [
       'El plan',
-      'Rompe los dos altavoces y vacía la pista. Sal de los círculos rojos antes del golpe de bajo. Y ojo, que el Revisor anda pidiendo billetes.',
+      'Al romper un altavoz, Robe saltará a la pista. ¡Sal del círculo! Túmbalo, rompe el otro y limpia la pista antes de que llegue el Revisor.',
     ],
   ]
 }

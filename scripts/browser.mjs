@@ -174,9 +174,20 @@ async function run() {
   await page.goto('http://127.0.0.1:' + server.address().port + '/walking-fibers/?tour=1#concierto')
   await view(page, 'tour')
   assert.match(await page.textContent('#tourName'), /escenario/)
+  await page.click('#next')
+  assert.ok(await page.isHidden('#rehearse'))
+  await page.click('#previous')
+  await page.click('#rehearse')
+  await view(page, 'story')
+  assert.equal(await page.getAttribute('#story', 'data-scene'), 'corb')
+  await page.click('#skip')
+  await view(page, 'playing')
+  assert.equal(await page.textContent('#street'), 'El Corb')
+  assert.match(await page.textContent('#objective'), /Altavoces 0\/2/)
+  assert.equal(await page.textContent('#level'), 'NV. 8')
   await page.close()
   console.log(
-    'Escritorio · La peña, diálogos en la plaza 3D, dispersión, El Campanar, Paseo 3D, enlaces directos, estación, giro, WebGL 2, ruta por subdirectorio, guía, impulso, pausa, audio y reinicio',
+    'Escritorio · Ensayo en El Corb, La peña, diálogos en la plaza 3D, dispersión, El Campanar, Paseo 3D, enlaces directos, estación, giro, WebGL 2, ruta por subdirectorio, guía, impulso, pausa, audio y reinicio',
   )
 
   const phone = await setup({
@@ -203,7 +214,15 @@ async function run() {
   await view(phone, 'tour')
   await phone.tap('#next')
   assert.match(await phone.textContent('#tourName'), /mural/)
-  await phone.tap('#leaveTour')
+  for (let i = 0; i < 4; i++) await phone.tap('#next')
+  await phone.tap('#rehearse')
+  await view(phone, 'story')
+  assert.equal(await phone.getAttribute('#story', 'data-scene'), 'corb')
+  await phone.tap('#skip')
+  await view(phone, 'playing')
+  assert.match(await phone.textContent('#objective'), /Altavoces 0\/2/)
+  await phone.tap('#pause')
+  await phone.tap('#abandon')
   await phone.tap('#credits')
   await view(phone, 'credits')
   await phone.tap('#close')
@@ -305,7 +324,7 @@ async function run() {
   assert.deepEqual(requests, [])
   assert.deepEqual(errors, [])
   console.log(
-    'Móvil sin red · Capítulo 1, supervivencia, Paseo 3D, giro, HTML autocontenido, joystick, movimiento hasta Bayer, mapa y rotación',
+    'Móvil sin red · Ensayo en El Corb, Capítulo 1, supervivencia, Paseo 3D, giro, HTML autocontenido, joystick, movimiento hasta Bayer, mapa y rotación',
   )
   await phone.close()
 }

@@ -96,6 +96,36 @@ const crew = {
     pack: cyan,
   },
 }
+// The other three musicians are human. Instrument poses keep the feet planted.
+const musicians = {
+  bassist: {
+    hair: 'mop',
+    tone: brown,
+    beard: brown,
+    shirt: violet,
+    legs: black,
+    shoes: white,
+    instrument: 'bass',
+  },
+  guitarist: {
+    hair: 'long',
+    tone: khaki,
+    band: red,
+    shirt: black,
+    legs: denim,
+    shoes: black,
+    instrument: 'electric',
+  },
+  drummer: {
+    hair: 'spikes',
+    tone: black,
+    shirt: red,
+    legs: black,
+    shoes: black,
+    instrument: 'drums',
+    sleeveless: true,
+  },
+}
 const horde = {
   fiber: {
     skin: green,
@@ -206,7 +236,7 @@ const neighbour = ([shirt, tone, hair, more]) => ({
 function sheet(kind) {
   if (kind.startsWith('guest')) return neighbour(looks[Number(kind.slice(5))])
   if (kind.startsWith('kid')) return { ...neighbour(kids[Number(kind.slice(3))]), kid: true }
-  return crew[kind] ?? horde[kind] ?? crew.tu
+  return crew[kind] ?? musicians[kind] ?? horde[kind] ?? crew.tu
 }
 
 function draw(kind, frame, pose) {
@@ -223,7 +253,7 @@ function draw(kind, frame, pose) {
   const skin = d.skin ?? human
   const back = pose === 'back',
     sit = pose === 'sit' || back
-  const stride = [0, 1, 0, -1][frame]
+  const stride = d.instrument ? 0 : [0, 1, 0, -1][frame]
   const bob = frame % 2 ? 1 : 0
   const short = d.kid ? 4 : 0
   // Legs, 8 pixels tall
@@ -431,6 +461,42 @@ function draw(kind, frame, pose) {
       R('#fdcf6b', 25, 12, 3, 2))
   } else if (pose === 'panic') {
     for (const x of [8, 23]) (R(sleeve[1], x, 17, 3, 5), R(skin[1], x, 10 + ((frame + (x > 9)) % 2), 3, 7))
+  } else if (d.instrument === 'drums') {
+    for (const side of [-1, 1]) {
+      const arm = side < 0 ? 8 : 23
+      const high = frame < 2 === side < 0
+      const beat = high ? 16 : 23
+      R(skin[0], arm, 20, 4, 5)
+      R(skin[1], arm, beat, 3, 24 - beat)
+      R(skin[2], arm - 1, beat, 4, 3)
+      for (let j = 1; j <= 9; j++)
+        R(gold[2], arm + 1 + side * Math.floor(j * 0.5), beat + (high ? -j : Math.floor(j * 0.3)), 1, 2)
+    }
+  } else if (d.instrument) {
+    const bass = d.instrument === 'bass',
+      body = bass ? orange : cyan
+    // Strap, forearm, double cutaway, frets, pickguard and strumming hand.
+    for (let i = 0; i < 8; i++) R(grey[0], 13 + Math.floor(i * 0.55), 20 + i, 2, 1)
+    R(skin[1], 9, 22, 4, 5)
+    R(body[0], 8, 26, 10, 6)
+    R(body[1], 7, 26, 10, 4)
+    R(body[2], 9, 25, 5, 2)
+    R(body[1], 16, 24, 4, 7)
+    R(body[0], 16, 29, 4, 2)
+    R(white[2], 13, 26, 6, 3)
+    R(line, 15, 26, 2, 3)
+    for (let j = 0; j < 13; j++) {
+      const y = 25 - Math.floor(j * (bass ? 0.64 : 0.44))
+      R(khaki[0], 18 + j, y, 1, 3)
+      R(j % 3 ? khaki[2] : gold[2], 18 + j, y, 1, 1)
+    }
+    const neck = bass ? 17 : 20
+    R(body[1], 29, neck, 4, 3)
+    R(white[1], 31, neck - 1, 1, 5)
+    R(skin[0], 21, 22, 3, 4)
+    R(skin[2], 22 + Number(frame > 1), neck + 3, 3, 4)
+    R(skin[2], 10, 23 + (frame % 2), 3, 4)
+    R(skin[1], 11, 25 + (frame % 2) * 2, 4, 2)
   } else if (d.dead && !d.guitar) {
     const sway = frame % 2
     ;(R(sleeve[0], 19, 21 - sway, 5, 3), R(skin[0], 24, 21 - sway, 7, 3))
@@ -464,6 +530,14 @@ function draw(kind, frame, pose) {
         R(skin[1], 12 + swing, 26, 3, 2))
   }
   g.restore()
+  if (d.instrument === 'drums') {
+    g.clearRect(0, 26, W, H)
+    R(grey[0], 6, 25, 22, 3)
+    R(red[0], 7, 25, 9, 3)
+    R(red[0], 18, 25, 9, 3)
+    R(white[1], 7, 24, 9, 1)
+    R(white[1], 18, 24, 9, 1)
+  }
   return outline(c)
 }
 function held(R, what) {

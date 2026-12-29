@@ -1,7 +1,7 @@
-import { Game, distance, upgrades } from './game.js'
+import { Game, distance, upgrades, enemies } from './game.js'
 import { Guide, start } from './navigation.js'
 import { crew } from './crew.js'
-import { campanar, corb, rescue, amps } from './locations.js'
+import { campanar, corb, rescue, amps, mic, landingZone } from './locations.js'
 import { arms, accessible, advance, angle, burst, closest, fly, slice } from './weapons.js'
 
 // Nobody gets past a stage by running. Each one asks for a number of zombies.
@@ -32,6 +32,8 @@ export class Chapter extends Game {
   sliced = new Set()
   speakers = amps.map((p) => ({ ...p, kind: 'amp', hp: 420, max: 420 }))
   warnings = []
+  leap = null
+  singer = null
   sites = [
     { x: -896, z: -221.25, name: 'Primera ronda', radius: 3.1 },
     { x: -864.5, z: -194.5, name: '¡Otra ronda!', radius: 3.5 },
@@ -60,7 +62,9 @@ export class Chapter extends Game {
     }
   }
   get rhythm() {
-    return this.phase === 'boss' ? 1 : 1.5 + this.t * 0.006
+    if (this.phase === 'boss') return 1
+    if (this.leap || this.singer?.hp > 0) return 1.12
+    return 1.5 + this.t * 0.006
   }
   get power() {
     return this.weapon.damage * (1 + 0.4 * this.ranks.watt) * (1 + this.ranks.fan * 0.15)
@@ -89,6 +93,7 @@ export class Chapter extends Game {
       return this.tally < this.quota ? 'Limpia la calle · ' + count : 'Entra en El Corb'
     if (this.phase === 'concert') {
       const down = this.speakers.filter((m) => m.hp <= 0).length
+      if (down === 2 && this.tally === this.quota && this.singer?.hp > 0) return 'Derrota a Robe zombi'
       return down < 2 && this.tally < this.quota
         ? 'Altavoces ' + down + '/2 · Pista ' + count
         : down < 2
@@ -102,7 +107,8 @@ export class Chapter extends Game {
     if (this.phase === 'boss') return this.boss ? 1 - Math.max(0, this.boss.hp) / this.boss.max : 1
     if (this.phase === 'concert') {
       const left = this.speakers.reduce((sum, m) => sum + m.hp / m.max, 0)
-      return (this.tally / this.quota + 2 - left) / 3
+      const solo = this.singer ? 1 - Math.max(0, this.singer.hp) / this.singer.max : 0
+      return (this.tally / this.quota + 2 - left + solo) / 4
     }
     return this.quota ? this.tally / this.quota : 1
   }
@@ -196,16 +202,49 @@ export class Chapter extends Game {
       this.track(rescue)
     } else if (this.phase === 'rescue' && accessible(p, rescue, 2.1)) this.state = 'won'
   }
+  // One continuous position from the microphone to the street, driven by game time.
+  // While airborne the singer is scenery. Only the landed enemy can be hit or pursue the player.
+  get frontman() {
+    if (this.singer) return null
+    if (!this.leap) return mic
+    const f = Math.max(0, Math.min(1, (this.t - this.leap.start) / (this.leap.end - this.leap.start)))
+    return {
+      x: mic.x + (landingZone.x - mic.x) * f,
+      z: mic.z + (landingZone.z - mic.z) * f,
+      y: mic.y * (1 - f) + 11.6 * f * (1 - f),
+      f,
+    }
+  }
+  leaveStage() {
+    if (!this.leap) {
+      this.leap = { cue: this.t, start: this.t + 0.55, end: this.t + 1.5 }
+      this.warnings = []
+      this.nextSound = this.leap.end + 2.25
+      this.notice('¡Robe salta a la pista!', 1.55)
+    }
+    if (this.t < this.leap.end) return
+    this.leap = null
+    const { x, z, r } = landingZone
+    this.spawn('robe', { x, z })
+    this.singer = this.mobs.at(-1)
+    // Keep his health independent of the wave at which the first speaker broke.
+    const { speed, hp } = enemies.robe
+    Object.assign(this.singer, { speed, hp, max: hp, next: this.t + 1, dir: Math.PI })
+    this.effect('bass', this.singer, 0.42, { r })
+    if (accessible(this.hero, landingZone, r)) this.hurt(10)
+  }
   concert() {
     const p = this.hero
     const active = this.speakers.filter((s) => s.hp > 0)
-    if (!active.length && this.tally >= this.quota) {
+    if (active.length < this.speakers.length && !this.singer) this.leaveStage()
+    if (!active.length && this.tally >= this.quota && this.singer?.hp <= 0) {
       this.warnings = []
       this.phase = 'boss'
       // In the open, where no roof hides his entrance.
       this.spawn('boss', { x: -859, z: -180 })
       this.boss = this.mobs.at(-1)
-      this.boss.hp = this.boss.max = 2600
+      // Split the original 2600 HP between the two encounters.
+      this.boss.hp = this.boss.max = 2600 - enemies.robe.hp
       this.effect('bass', this.boss, 0.5, { r: 3.8 })
       this.guide = null
       this.route = []
@@ -217,7 +256,7 @@ export class Chapter extends Game {
       this.guide = null
       this.route = []
     }
-    if (active.length && this.t >= this.nextSound) {
+    if (active.length && !this.leap && this.t >= this.nextSound) {
       // With one speaker left, the bass also falls where you were going to run.
       const ahead = active.length === 1 && p.moving ? advance(p, this.walk, 4.6) : null
       this.warnings.push({ x: p.x, z: p.z, r: 3.6, end: this.t + 1.35 })
@@ -265,6 +304,21 @@ export class Chapter extends Game {
       this.rushing = rushing
     }
     if (this.shots.length) this.shots = this.shots.filter((b) => fly(this, b, dt))
+  }
+}
+
+// A standalone rehearsal from the 3D tour. Use the same concert and enemies as the chapter.
+export class Rehearsal extends Chapter {
+  duration = 150
+  constructor(look, random) {
+    super(look, 0, random, null, corb)
+    this.restore({
+      level: 8,
+      need: 26,
+      wave: 2,
+      kills: 0,
+      ranks: { ...this.ranks, fan: 2, tempo: 2, watt: 2, shoes: 1 },
+    })
   }
 }
 

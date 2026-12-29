@@ -95,7 +95,7 @@ function cityEntries() {
     )
   })
   for (const car of city.cars) entries.push(entry(car.p, 1.58, () => parkedCar(car), true))
-  entries.push(entry(footprint.p, 6.1, () => concertStage(stage), true))
+  entries.push(entry(footprint.p, 7.3, () => concertStage(stage), true))
   entries.push(
     entry(
       [
@@ -260,15 +260,17 @@ export class World {
   visit(stop) {
     this.ctx.clearRect(0, 0, this.w, this.h)
     this.draw(stop, stop)
+    this.rig.wipe()
+    this.rig.begin(stop.x, stop.z, 60)
     this.rig.render()
   }
-  draw(hero, stop = null, scaleOverride = this.baseScale) {
+  draw(hero, stop = null, scaleOverride = this.baseScale, pan = 0) {
     if (this.scale !== scaleOverride) {
       this.scale = scaleOverride
       this.setLens()
       this.lastX = null
     }
-    if (this.stop !== stop || stop) this.lastX = null
+    if (this.stop !== stop || (stop && stop.id !== 'concierto')) this.lastX = null
     this.stop = stop
     // Entering and leaving the cut-out model of the menu.
     const set = stop?.box ?? null
@@ -277,8 +279,8 @@ export class World {
       this.leave = stop?.enter?.(this)
       this.set = set
     }
-    this.x = hero.x
-    this.z = hero.z
+    this.x = hero.x + pan * C
+    this.z = hero.z - pan * S
     this.rig.snap(stop)
     if (this.x === this.lastX && this.z === this.lastZ) return
     const [u, v] = screenVector(this.x, this.z)
@@ -378,7 +380,7 @@ export class World {
         }
       } else this.walls.push(obj)
       this.cutaways.push(obj)
-      obj.mesh.scale.y = roofScale(obj, u, v)
+      obj.mesh.scale.y = roofScale(obj, u - pan, v)
     }
     camera.position.set(this.x + sa * ce * 100, y + se * 100, this.z + ca * ce * 100)
     camera.lookAt(this.x, y, this.z)

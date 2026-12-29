@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Chapter, Practice, quotas } from '../src/chapter.js'
+import { Chapter, Practice, Rehearsal, quotas } from '../src/chapter.js'
 import { finishRun, ids, crew } from '../src/crew.js'
 import { opening, concert } from '../src/story.js'
-import { campanar, amps, stage, corb, rescue } from '../src/locations.js'
+import { campanar, amps, stage, corb, rescue, mic, landingZone } from '../src/locations.js'
 import { Guide, walkable, clear } from '../src/navigation.js'
 import { seeded } from '../src/paving.js'
 import { play } from './player.mjs'
@@ -113,7 +113,70 @@ test('El aviso de graves se puede esquivar', () => {
   assert.equal(g.hero.hp, hp - Math.round(18 * g.harm))
 })
 
-test('Al amigo solo se le rescata con los altavoces rotos, la pista vacía y el Revisor en el suelo', () => {
+test('Desde el paseo se puede ensayar el mismo concierto con cualquier personaje', () => {
+  for (const id of ids) {
+    const g = new Rehearsal(id, seeded(12))
+    assert.equal(g.state, 'scene')
+    assert.equal(g.hero.look, id)
+    assert.equal(g.hero.x, corb.x)
+    assert.equal(g.hero.z, corb.z)
+    assert.equal(g.frontman, mic)
+    g.beginConcert()
+    assert.equal(g.state, 'playing')
+    assert.equal(g.phase, 'concert')
+    assert.equal(g.tally, 0)
+    assert.equal(g.level, 8)
+    assert.equal(g.duration, 150)
+    assert.ok(g.route.length)
+    g.hit(g.speakers[0], 1000)
+    g.step(1 / 60, 0, 0, false, still)
+    assert.ok(g.leap)
+  }
+})
+
+test('Al romper un altavoz el cantante salta una sola vez, aterriza fuera del escenario y ataca', () => {
+  for (const first of [0, 1]) {
+    const g = atConcert()
+    g.mobs = []
+    g.maxMobs = 0
+    g.nextSound = 1e6
+    g.hurtEnd = 0
+    assert.deepEqual(g.frontman, mic)
+    assert.ok(walkable(landingZone.x, landingZone.z))
+    Object.assign(g.hero, { x: landingZone.x - 0.35, z: landingZone.z })
+    const startHp = g.hero.hp
+    const step = (n) => {
+      for (let i = 0; i < n; i++) g.step(1 / 60, 0, 0, false, still)
+    }
+    g.hit(g.speakers[first], 1e4)
+    step(1)
+    const leap = g.leap
+    assert.ok(leap)
+    step(60)
+    assert.ok(g.frontman.y > mic.y)
+    assert.ok(g.frontman.x < mic.x && g.frontman.x > landingZone.x)
+    assert.equal(g.mobs.length, 0)
+    assert.equal(g.hero.hp, startHp)
+    g.hit(g.speakers[1 - first], 1e4)
+    step(32)
+    assert.equal(g.frontman, null)
+    assert.equal(g.leap, null)
+    assert.equal(g.singer.kind, 'robe')
+    assert.ok(g.hero.hp < startHp)
+    assert.equal(g.mobs.filter((m) => m.kind === 'robe').length, 1)
+    step(67)
+    assert.ok(g.singer.warning?.radius)
+    assert.equal(g.phase, 'concert')
+    const retry = new Chapter('tu', 0, seeded(10), g.checkpoint)
+    retry.beginConcert()
+    assert.equal(retry.singer, null)
+    assert.equal(retry.leap, null)
+    assert.deepEqual(retry.frontman, mic)
+    assert.ok(retry.speakers.every((m) => m.hp === m.max))
+  }
+})
+
+test('Al amigo solo se le rescata tras los altavoces, la pista, Robe y el Revisor', () => {
   const g = atConcert()
   g.mobs = []
   g.maxMobs = 0
@@ -132,8 +195,14 @@ test('Al amigo solo se le rescata con los altavoces rotos, la pista vacía y el 
   assert.equal(g.phase, 'concert')
   assert.match(g.goal, /pista/)
   g.kills++
+  for (let i = 0; i < 94; i++) tick()
+  assert.equal(g.phase, 'concert')
+  assert.match(g.goal, /Robe/)
+  assert.ok(g.singer.hp > 0)
+  g.hit(g.singer, 1e5)
   tick()
   assert.equal(g.phase, 'boss')
+  assert.equal(g.boss.max + g.singer.max, 2600)
   tick()
   assert.equal(g.state, 'playing')
   const before = g.mobs.length

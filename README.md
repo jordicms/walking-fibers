@@ -10,15 +10,17 @@ Pulsa **Rescata a Fede** para empezar en la terraza de El Campanar. La cámara s
 
 La conversación avanza sola. Pulsa **Auto** para leer a tu ritmo, toca la plaza o un bocadillo para avanzar y usa las flechas izquierda y derecha para repasar las frases. **Saltar escena** te lleva directamente a la acción. Si tienes activada la reducción de movimiento, empiezas con el avance manual.
 
-Tienes **6 minutos** y no basta con correr. Cada tramo pide un número de zombis y no se abre el siguiente hasta que lo cumples:
+Empiezas con **6 minutos**. Al entrar en El Corb, el reloj te garantiza al menos dos minutos y medio para terminar.
 
 1. **Defiende la terraza**: 40 zombis.
 2. **Limpia la calle**: otros 80, y entonces abre El Corb. Sigue la línea amarilla. Las dos estrellas dan un nivel y recuperan hasta 35 de vida.
-3. **El concierto**: rompe los dos altavoces y vacía la pista, 60 zombis más. Sal de los círculos rojos antes del golpe de bajo. Si caes a partir de aquí, puedes volver al concierto con tus mejoras.
+3. **El concierto** empieza con Robe zombi al micro y tres músicos humanos. Rompe un altavoz y verás cómo salta a la pista. Sal del círculo rojo antes de que aterrice y esquiva las ondas de graves. Derrota a Robe, rompe el otro altavoz y suma 60 bajas en la pista. Si caes, puedes volver al concierto con tus mejoras.
 4. **El Revisor**: a media vida llama a seguridad.
 5. Corre al encuentro de tu amigo en el [escenario de El Corb](https://jordicms.github.io/walking-fibers/#concierto).
 
 Si repites el capítulo con Fede, te toca rescatar al de la camisa gris.
+
+Para ir directo al concierto, abre [El Corb en el Paseo 3D](https://jordicms.github.io/walking-fibers/#concierto) y pulsa **Probar combate**. El ensayo empieza en el nivel 8 con tu personaje seleccionado. Las bajas y victorias del ensayo quedan fuera de los récords y desbloqueos.
 
 ### Controles
 
@@ -58,7 +60,7 @@ En el móvil, **Modo ligero** viene activado en pantallas táctiles. Puedes camb
 
 El juego es **16 bits HD**: una paleta de 54 colores, de noche y con farolas, más lo que la consola no podía hacer. Los personajes se iluminan píxel a píxel, cada farola da sombra, los charcos reflejan, hay niebla y nubes, las palmeras se mecen, los zombis se deshacen en sus propios píxeles y las ondas deforman la imagen. Ningún efecto es más fino que un píxel del dibujo. Si el sistema pide menos movimiento, no hay sacudidas ni ondas. Si el equipo no llega a 35 imágenes por segundo, baja la calidad solo.
 
-[src/pixel/look.js](src/pixel/look.js) decide los colores de la ciudad. [src/pixel/sprites.js](src/pixel/sprites.js) dibuja los personajes y los objetos. [src/pixel/scene.js](src/pixel/scene.js) coloca todo en cada escena. [src/pixel/moderno.js](src/pixel/moderno.js) añade la luz, el agua, el aire y los impactos. Las reglas del juego no dependen de nada de esto.
+[src/pixel/look.js](src/pixel/look.js) decide los colores de la ciudad. [src/pixel/sprites.js](src/pixel/sprites.js) dibuja los personajes y los objetos. [src/pixel/scale.js](src/pixel/scale.js) adapta su tamaño a la escala del mapa. Un adulto de pie mide unos 1,86 m, con un mínimo de 19 píxeles de dibujo para que se distinga en móvil. [src/pixel/scene.js](src/pixel/scene.js) coloca todo en cada escena. [src/pixel/moderno.js](src/pixel/moderno.js) añade la luz, el agua, el aire y los impactos. Las reglas del juego no dependen de nada de esto.
 
 La rama [claude/esteticas](https://github.com/jordicms/walking-fibers/tree/claude/esteticas) guarda las catorce estéticas que se probaron, también la de cómic original.
 
@@ -89,7 +91,7 @@ Para jugar sin servidor, `npm run build` genera **dist/index.html**. Puedes camb
 
 ## Paseo 3D
 
-Desde la portada, pulsa **Paseo 3D** para recorrer diez lugares sin zombis. Con **Jugar aquí** empiezas una partida de Supervivencia en la calle, mirando hacia la fachada elegida. La cámara recupera la inclinación cenital para el combate. Con **Supervivencia** en la portada siempre sales desde la plaza.
+Desde la portada, pulsa **Paseo 3D** para recorrer diez lugares sin combatir. Con **Jugar aquí** empiezas una partida de Supervivencia en la calle, mirando hacia la fachada elegida. La cámara recupera la inclinación cenital para el combate. Con **Supervivencia** en la portada siempre sales desde la plaza.
 
 | El teatro frente a la plaza                                                                | El mural de los comerciantes                                                                        |
 | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
@@ -135,4 +137,4 @@ Cada actualización de `main` ejecuta [el flujo de publicación](.github/workflo
 
 Ciudad, geometría, escaparates y murales de [Brisa](https://github.com/jordicms/gtaksim), de jordicms. Cartografía derivada de [© OpenStreetMap y sus colaboradores](https://www.openstreetmap.org/copyright) bajo ODbL y de la [Dirección General del Catastro, INSPIRE](https://www.catastro.hacienda.gob.es/esp/inspire.asp). Los comercios y festivales son referencias locales. Las situaciones y los personajes son ficticios.
 
-La historia y los diálogos son ficticios. La viñeta de Robe es una parodia. La música instrumental, el ambiente de la terraza, el revuelo y el efecto del megáfono se han generado con Sound y editado para el juego. La compilación incluye los avisos de licencia de Three.js, Barlow Condensed y Jersey.
+El [logo de Extremoduro](https://commons.wikimedia.org/wiki/File:Extremoduro_logo2.svg) del escenario procede de Wikimedia Commons (Batamamma, PD-textlogo). Se ha adaptado al color de los focos de El Corb. La historia y los diálogos son ficticios. Robe zombi es una parodia. La música instrumental, el ambiente de la terraza, el revuelo y el efecto del megáfono se han generado con Sound y editado para el juego. La compilación incluye los avisos de licencia de Three.js, Barlow Condensed y Jersey.

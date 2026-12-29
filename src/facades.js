@@ -1,11 +1,12 @@
 import * as T from 'three'
-import { cafeTables, terraceAngle, seatGap, onPlaza } from './locations.js'
+import { drumSeat, cafeTables, terraceAngle, seatGap, onPlaza } from './locations.js'
 import city from '../data/casco.json' with { type: 'json' }
 import { Batch, building } from './geometry.js'
 import { look } from './look.js'
 import storefronts from '../data/comercios.webp'
 import merchants from '../data/mural.webp'
 import berries from '../data/rosa.webp'
+import extremoduro from '../art/extremoduro.svg'
 
 const { shops, columns, rows, civic, paintings, canopies } = city.streetscape
 const ink = '#262136',
@@ -13,11 +14,19 @@ const ink = '#262136',
 const textures = {}
 export function loadSigns(changed) {
   const loader = new T.TextureLoader(new T.LoadingManager(changed))
-  for (const [name, url] of Object.entries({ shops: storefronts, mural: merchants, rosa: berries })) {
+  for (const [name, url] of Object.entries({
+    shops: storefronts,
+    mural: merchants,
+    rosa: berries,
+    extremoduro,
+  })) {
     const tex = loader.load(url)
     tex.colorSpace = T.SRGBColorSpace
     tex.anisotropy = 4
-    textures[name] = look.sheet({ map: tex }, name)
+    if (name === 'extremoduro') {
+      textures[name] = look.sheet({ map: tex, transparent: true, depthWrite: false }, 'sign')
+      textures[name].color.setScalar(2.35)
+    } else textures[name] = look.sheet({ map: tex }, name)
   }
 }
 // A shop's local X is always to the right as seen from across the street.
@@ -362,24 +371,43 @@ export function concertStage(stage) {
   box('#624878', 0, 0.96, 0, 11.86, 0.09, 3.91)
   box(hot, 0, 0.21, 2.01, 12, 0.16, 0.04)
   box(gold, 0, 0.86, 2.01, 12, 0.08, 0.04)
-  box(ink, 0, 1.04, -1.89, 11.7, 4.24, 0.18)
+  box(ink, 0, 1.04, -1.89, 11.7, 5.54, 0.18)
   for (let i = 0; i < 13; i++) {
-    box(i % 2 ? '#842266' : '#47295e', (i - 6) * 0.88, 1.05, -1.74, 0.88, 3.8, 0.15)
-    if (Math.abs(i - 6) > 4) box(ink, (i - 6) * 0.89, 5.57, 0.07, 0.11, 0.23, 3.93)
+    box(i % 2 ? '#842266' : '#47295e', (i - 6) * 0.88, 1.05, -1.74, 0.88, 5.44, 0.15)
+    if (Math.abs(i - 6) > 4) box(ink, (i - 6) * 0.89, 6.83, 0.07, 0.11, 0.23, 3.93)
   }
-  sign(group, 'EL CORB', point(f, 0, 3.67, -1.3), f[2], 8.3, 1.54, ink, gold, 0.51)
+  // The rear screen leans up towards the orthographic camera. Leave a clear sight line
+  // between the lighting bars for the name and the drummer, even from the street.
+  const screen = point(f, 0, 5.04, -0.83)
+  const tilt = 0.49
+  plate(group, new T.MeshBasicMaterial({ color: '#200f25' }), screen, f[2], 9.92, 2.88, tilt)
+  plate(group, textures.extremoduro, point(f, 0, 5.06, -0.79), f[2], 8.38, 2.54, tilt)
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 5; i++) {
+      const delta = 0.47 * (i - 2)
+      box(
+        i % 2 ? hot : gold,
+        side * 4.65,
+        5 + delta * Math.cos(tilt),
+        -0.76 - delta * Math.sin(tilt),
+        0.13,
+        0.22,
+        0.07,
+      )
+    }
+  }
   for (const side of [-1, 1]) {
     for (const d of [-1.77, 1.63]) {
-      for (const delta of [-0.16, 0.16]) box(steel, side * 5.7 + delta, 1, d, 0.083, 4.84, 0.09)
-      for (let j = 0; j < 11; j++) box(ink, side * 5.7, 1 + j * 0.46, d, 0.45, 0.09, 0.13)
+      for (const delta of [-0.16, 0.16]) box(steel, side * 5.7 + delta, 1, d, 0.083, 6.1, 0.09)
+      for (let j = 0; j < 14; j++) box(ink, side * 5.7, 1 + j * 0.46, d, 0.45, 0.09, 0.13)
     }
-    for (const delta of [-0.18, 0.18]) box(steel, 0, 5.74 + delta, side * 1.78, 12.2, 0.09, 0.09)
-    for (let i = 0; i < 24; i++) box(ink, i * 0.51 - 5.86, 5.57, side * 1.78, 0.11, 0.4, 0.1)
+    for (const delta of [-0.18, 0.18]) box(steel, 0, 7 + delta, side * 1.78, 12.2, 0.09, 0.09)
+    for (let i = 0; i < 24; i++) box(ink, i * 0.51 - 5.86, 6.83, side * 1.78, 0.11, 0.4, 0.1)
     for (let i = 0; i < 6; i++) {
       const u = side * (i * 0.89 + 0.93),
         col = [hot, gold, aqua][i % 3]
-      box(ink, u, 5.11, 1.78, 0.59, 0.53, 0.62)
-      box(col, u, 5.14, 2.11, 0.46, 0.41, 0.06)
+      box(ink, u, 6.37, 1.78, 0.59, 0.53, 0.62)
+      box(col, u, 6.4, 2.11, 0.46, 0.41, 0.06)
       box(col, u, 1.06, 1.65, 0.55, 0.04, 0.48)
     }
     for (const u of [3.1, 4.46]) {
@@ -410,10 +438,14 @@ export function concertStage(stage) {
         }
       }
     }
-    box(ink, side * 1.91, 1.05, 1.07, 0.16, 1.58, 0.16)
-    box(steel, side * 1.91, 2.58, 1.07, 0.42, 0.14, 0.18)
-    box(ink, side * 1.91, 2.56, 1.22, 0.22, 0.23, 0.21)
+    box(ink, side * 2.33, 1.05, 1.07, 0.08, 1.44, 0.08)
+    box(steel, side * 2.33, 2.49, 1.07, 0.42, 0.09, 0.11)
+    box(ink, side * 2.33, 2.46, 1.22, 0.18, 0.16, 0.18)
   }
+  // The centre microphone stays behind when the singer jumps.
+  box(ink, 0.06, 1.05, 1.6, 0.08, 1.58, 0.08)
+  box(steel, 0.2, 2.58, 1.6, 0.38, 0.09, 0.11)
+  box(ink, 0.39, 2.54, 1.6, 0.18, 0.16, 0.18)
   // Tom-toms, brass cymbals and bass drum.
   const drum = (u, y, d, r, h, col, vertical = false) => {
     for (let i = 0; i < 16; i++) {
@@ -432,13 +464,14 @@ export function concertStage(stage) {
       )
     }
   }
-  drum(0, 1.72, -0.58, 0.68, 0.88, hot, true)
+  const kit = drumSeat.z - stage.z
+  drum(kit, 1.72, -0.58, 0.68, 0.88, hot, true)
   for (const side of [-1, 1]) {
-    drum(0.61 * side, 1.84, -0.46, 0.47, 0.64, hot)
-    box(steel, side * 1.26, 1.05, -0.74, 0.09, 1.73, 0.09)
-    drum(side * 1.26, 2.78, -0.74, 0.55, 0.09, gold)
+    drum(kit + 0.61 * side, 1.84, -0.46, 0.47, 0.64, hot)
+    box(steel, kit + side * 1.26, 1.05, -0.74, 0.09, 1.73, 0.09)
+    drum(kit + side * 1.26, 2.78, -0.74, 0.55, 0.09, gold)
   }
-  sign(group, '★', point(f, 0, 1.71, 0.32), f[2], 0.84, 0.84, null, ivory)
+  sign(group, '★', point(f, kit, 1.71, 0.32), f[2], 0.84, 0.84, null, ivory)
   sign(group, 'EL CORB  •  EN DIRECTO', point(f, 0, 0.55, 2.22), f[2], 6.9, 0.67, ink, ivory, 0.45)
   group.add(t.mesh())
   return group

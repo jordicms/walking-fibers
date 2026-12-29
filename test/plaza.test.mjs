@@ -2,11 +2,40 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Chapter } from '../src/chapter.js'
 import { ids } from '../src/crew.js'
-import { campanar } from '../src/locations.js'
+import { campanar, stage, mic, corb, landingZone, terraceAngle } from '../src/locations.js'
 import { walkable } from '../src/navigation.js'
 import { seeded } from '../src/paving.js'
 import { Plaza } from '../src/plaza.js'
 import { opening } from '../src/story.js'
+import { figureScale, sizeOf, stageFraming } from '../src/pixel/scale.js'
+
+test('Los personajes se miden en metros y siguen visibles en pantallas pequeñas', () => {
+  for (const ppm of [12, 14.4, 22, 32]) {
+    assert.ok(Math.abs(38 * figureScale(ppm) - 1.86 * ppm) <= 0.5)
+  }
+  assert.equal(figureScale(8) * 38, 19)
+  assert.ok(sizeOf('robe') > sizeOf('fiber'))
+  assert.ok(sizeOf('kid1') < sizeOf('tu'))
+})
+
+test('En vertical caben el jugador, el micro y el impacto desde la entrada de El Corb', () => {
+  const range = Math.hypot(stage.x - corb.x, stage.z - corb.z)
+  for (const angle of [0, 1, 2, 3].map((step) => terraceAngle + (step * Math.PI) / 2)) {
+    const side = (p) => (p.x - corb.x) * Math.cos(angle) - (p.z - corb.z) * Math.sin(angle)
+    for (const [w, h] of [
+      [320, 690],
+      [390, 844],
+      [412, 915],
+    ]) {
+      const base = h / 32
+      const { zoom, pan } = stageFraming(w, base, range, side(stage))
+      assert.ok(Math.abs(pan) * zoom <= 0.15 * w + 0.001)
+      assert.ok((Math.abs(side(mic) - pan) + 1) * zoom <= w / 2)
+      assert.ok((Math.abs(side(landingZone) - pan) + landingZone.r) * zoom <= w / 2)
+      assert.deepEqual(stageFraming(w, base, 30, side(stage)), { zoom: base, pan: 0 })
+    }
+  }
+})
 
 function start(look = 'tu') {
   const game = new Chapter(look, 0, seeded(10))

@@ -25,6 +25,7 @@ export const enemies = {
   roto: { hp: 28, speed: 1.75, damage: 14, size: 1.14, xp: 2 },
   corb: { hp: 26, speed: 1.98, damage: 14, size: 1.14, xp: 2 },
   tren: { hp: 33, speed: 2.75, damage: 16, size: 1.17, xp: 2 },
+  robe: { hp: 800, speed: 2.85, damage: 12, size: 1.33, xp: 7 },
   boss: { hp: 400, speed: 2.9, damage: 22, size: 1.72, xp: 15 },
 }
 
@@ -93,7 +94,7 @@ export class Game {
   }
   spawn(kind, position) {
     const choices = this.flow.spawns
-    if (!choices.length) return
+    if (!position && !choices.length) return
     const base = enemies[kind]
     let p = position
     if (!p)
@@ -130,14 +131,14 @@ export class Game {
     m.hp -= damage
     m.flash = this.t + 0.12
     const d = Math.max(0.1, distance(m, this.hero))
-    const f = (push / d) * (m.kind === 'boss' ? 0.15 : 1)
+    const f = (push / d) * (m.kind === 'boss' || m.kind === 'robe' ? 0.15 : 1)
     move(m, (m.x - this.hero.x) * f, (m.z - this.hero.z) * f)
     if (m.hp > 0) {
       this.effect('hit', m, 0.24)
       return
     }
     this.kills++
-    this.effect('pop', m, 0.38, { big: this.kills % 6 === 1 || m.kind === 'boss' })
+    this.effect('pop', m, 0.38, { big: this.kills % 6 === 1 || m.kind === 'boss' || m.kind === 'robe' })
     this.drops.push({ x: m.x, z: m.z, xp: enemies[m.kind].xp, at: this.t })
     if (m.kind === 'boss') this.notice('¡El Revisor ha caído!')
   }
@@ -256,23 +257,34 @@ export class Game {
         d = distance(p, m)
       const target = this.flow.toward(m, p)
       if (!target || d > 36) {
-        if (m.kind === 'boss' && this.flow.spawns.length) Object.assign(m, center(this.flow.spawns[0]))
-        else m.hp = 0
+        if (m.kind === 'boss' || m.kind === 'robe') {
+          // Neither required fight can be skipped by leaving the local flow field.
+          if (this.flow.spawns.length)
+            Object.assign(m, center(this.flow.spawns[0]), { warning: null, rushEnd: 0 })
+        } else m.hp = 0
         continue
       }
       const aim = Math.atan2(target.z - m.z, target.x - m.x)
       if (!m.warning && !(m.rushEnd > this.t)) m.dir = aim
-      if (m.kind !== 'fiber' && target === p && m.next < this.t && d < (m.kind === 'roto' ? 3.5 : 9)) {
-        m.warning = { end: this.t + 0.78, aim }
-        m.next = this.t + 3.5
+      const solo = m.kind === 'robe'
+      if (
+        m.kind !== 'fiber' &&
+        target === p &&
+        m.next < this.t &&
+        d < (solo ? 4.6 : m.kind === 'roto' ? 3.5 : 9)
+      ) {
+        const windup = solo ? 1.12 : 0.78
+        m.warning = { end: this.t + windup, windup, aim, radius: solo ? 4.8 : m.kind === 'roto' ? 3.8 : 0 }
+        m.next = this.t + (solo ? 3.15 : 3.5)
       }
       if (m.warning && m.warning.end <= this.t) {
         const a = m.warning.aim
         if (m.kind === 'corb') {
           this.missiles.push({ x: m.x, z: m.z, a, end: this.t + 1.6 })
-        } else if (m.kind === 'roto') {
-          this.effect('bass', m, 0.36, { r: 3.8 })
-          if (d < 3.8 && clear(m, p)) this.hurt(def.damage)
+        } else if (m.warning.radius) {
+          const r = m.warning.radius
+          this.effect('bass', m, 0.36, { r })
+          if (d < r && clear(m, p)) this.hurt(solo ? 16 : def.damage)
         } else m.rushEnd = this.t + 0.7
         m.warning = null
       }

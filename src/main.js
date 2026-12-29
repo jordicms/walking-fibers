@@ -1,4 +1,4 @@
-import { Chapter, Practice } from './chapter.js'
+import { Chapter, Practice, Rehearsal } from './chapter.js'
 import { Aim } from './aim.js'
 import { crew, ids, finishRun } from './crew.js'
 import { opening, concert, portrait } from './story.js'
@@ -193,6 +193,10 @@ function visit(index) {
   }
   visiting = (index + tour.length) % tour.length
   const stop = tour[visiting]
+  const concertHere = stop === concertView
+  $('rehearse').hidden = !concertHere
+  $('startHere').querySelector('span').textContent = concertHere ? 'Supervivencia' : 'Jugar aquí'
+  $('startHere').classList.toggle('secondary', concertHere)
   $('tourName').textContent = stop.name
   $('tourStreet').textContent =
     String(visiting + 1).padStart(2, '0') +
@@ -212,6 +216,15 @@ $('previous').onclick = () => visit(visiting - 1)
 $('next').onclick = () => visit(visiting + 1)
 $('leaveTour').onclick = menu
 $('startHere').onclick = startGame
+$('rehearse').onclick = rehearse
+function rehearse() {
+  tourHash()
+  game = new Rehearsal(stats.selected)
+  world.orient(terraceAngle)
+  world.resize()
+  dressArm()
+  story(true)
+}
 function menu() {
   if (view === 'tour') {
     world.stop = null
@@ -377,7 +390,11 @@ function story(atCorb = false) {
   $('skipLabel').textContent = 'Saltar escena'
   $('story').dataset.scene = plaza ? 'terrace' : 'corb'
   $('auto').hidden = !plaza
-  $('location').textContent = plaza ? 'El Campanar · Viernes, 19:42' : 'El Corb · Parodia ficticia'
+  $('location').textContent = plaza
+    ? 'El Campanar · Viernes, 19:42'
+    : game instanceof Rehearsal
+      ? 'El Corb · Ensayo'
+      : 'El Corb · Parodia ficticia'
   show('story')
   readLine()
   prevTime = performance.now()
@@ -532,7 +549,7 @@ $('credits').onclick = () => {
   show(
     'credits',
     'Créditos',
-    '<p>Walking Fibers · Benicàssim</p><p>Ciudad adaptada de <a href="https://github.com/jordicms/gtaksim" target="_blank" rel="noopener">Brisa</a> de jordicms, siguiendo el proceso de BeniDOOM.</p><p><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap y colaboradores</a> · ODbL<br>Dirección General del Catastro · INSPIRE</p><small>Motor 3D Three.js · Tipografías Jersey y Barlow Condensed. Música y ambientes originales con Sound. Historia y diálogos de ficción. La aparición de Robe es una parodia.</small>',
+    '<p>Walking Fibers · Benicàssim</p><p>Ciudad adaptada de <a href="https://github.com/jordicms/gtaksim" target="_blank" rel="noopener">Brisa</a> de jordicms, siguiendo el proceso de BeniDOOM.</p><p><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap y colaboradores</a> · ODbL<br>Dirección General del Catastro · INSPIRE</p><small>Motor 3D Three.js · Tipografías Jersey y Barlow Condensed. Música y ambientes originales con Sound. <a href="https://commons.wikimedia.org/wiki/File:Extremoduro_logo2.svg" target="_blank" rel="noopener">Logo de Extremoduro</a> de Batamamma. Historia y diálogos de ficción. La aparición de Robe es una parodia.</small>',
   )
 }
 $('how').onclick = () => {
@@ -757,6 +774,23 @@ function upgrade() {
     }
 }
 function end() {
+  if (game instanceof Rehearsal) {
+    show(
+      game.state,
+      game.state === 'won' ? '¡Ensayo conseguido!' : 'Fin del ensayo',
+      '<p>El Corb · ' +
+        clock(game.t) +
+        ' · ' +
+        game.kills +
+        ' bajas</p><p>El ensayo no cuenta para los récords ni los desbloqueos.</p>' +
+        btn('retry', 'Repetir ensayo', 'retry') +
+        btn('home', 'Menú', 'exit', true),
+      'result',
+    )
+    $('retry').onclick = rehearse
+    $('home').onclick = menu
+    return
+  }
   // After going back to the concert, the first zombies were already counted.
   stats.total += game.kills - (game.counted ?? 0)
   stats.best = Math.max(stats.best, game.kills)
@@ -838,6 +872,7 @@ function paint() {
     $('health').style.width = (100 * game.hero.hp) / game.maxHealth + '%'
     $('level').textContent = 'NV. ' + game.level
     $('xp').style.width = (100 * game.xp) / game.need + '%'
+    $('message').classList.toggle('onStage', game.phase === 'concert')
     $('message').textContent = game.messageEnd > game.t ? game.message : ''
     $('dash').style.setProperty(
       '--charge',
@@ -983,9 +1018,11 @@ window.addEventListener('pointerup', (e) => {
 })
 $('overlay').oncontextmenu = (e) => e.preventDefault()
 // The stage of the tour, moved up to clear the dialogue at the bottom.
+const concertView = tour.find((s) => s.id === 'concierto')
+const wideStage = { ...concertView, y: 1.1, height: 14.4 }
+const tallStage = { ...concertView, y: 0 }
 function concertStop() {
-  const stop = tour.find((s) => s.id === 'concierto')
-  return world.w > world.h ? { ...stop, y: 0.3, height: 13.5 } : { ...stop, y: 0 }
+  return world.w > world.h ? wideStage : tallStage
 }
 const pressed = (a, b) => Number(keys.has(a) || keys.has(b))
 function loop(now) {
@@ -996,8 +1033,10 @@ function loop(now) {
       plazaView.draw()
       $('advance').style.setProperty('--elapsed', (plaza.auto ? 100 * plaza.progress : 0) + '%')
     }
-  } else if (view === 'story' && !plaza) {
-    look.drawConcert(world, concertStop(), now / 1000, game.hero.look, lines[pageNumber][0])
+  } else if (view === 'story' && !plaza && !document.hidden) {
+    look.drawConcert(world, concertStop(), now / 1000, game.hero.look)
+  } else if (view === 'tour' && tour[visiting] === concertView && !document.hidden) {
+    look.drawConcert(world, concertView, now / 1000)
   } else if (!$('menu').hidden && !document.hidden) {
     look.drawMenu(world, now / 1000, stats.selected)
   } else if (view === 'playing') {

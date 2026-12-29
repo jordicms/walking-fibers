@@ -242,10 +242,10 @@ class Modern extends Rig {
     this.people.push({
       s,
       eyes,
-      left: Math.round(u - (ax ?? footX * k)),
-      top: Math.round(v - (ay ?? footY * k)),
-      w: s.width * big,
-      h: s.height * big,
+      left: Math.round(u - (ax == null ? footX * k : ax * big)),
+      top: Math.round(v - (ay == null ? footY * k : ay * big)),
+      w: Math.round(s.width * big),
+      h: Math.round(s.height * big),
       foot,
       right,
       x,
@@ -258,8 +258,16 @@ class Modern extends Rig {
       tone,
     })
   }
-  item(s, u, v, x, z, foot) {
-    this.actor(s, u, v, { x, z, foot, mode: 2, ax: Math.floor(s.width / 2), ay: Math.floor(s.height / 2) })
+  item(s, u, v, x, z, foot, big = 1) {
+    this.actor(s, u, v, {
+      x,
+      z,
+      foot,
+      big,
+      mode: 2,
+      ax: Math.floor(s.width / 2),
+      ay: Math.floor(s.height / 2),
+    })
   }
   // The two lamps that throw the longest shadows, and the edge that they light.
   pack(list) {
@@ -366,11 +374,11 @@ class Modern extends Rig {
     this.waves = quiet ? [] : this.waves.filter((w) => t - w.at < w.life)
     this.api = api
   }
-  note(m, s, right) {
+  note(m, s, right, big) {
     const a = this.seen.get(m)
-    if (a) Object.assign(a, { s, right })
+    if (a) Object.assign(a, { s, right, big })
   }
-  shatter({ x, z, s, right }, hero) {
+  shatter({ x, z, s, right, big = 1 }, hero) {
     if (!s) return
     const k = s.height > 60 ? 4 : 2,
       m = k / 2,
@@ -384,14 +392,14 @@ class Modern extends Rig {
         x,
         z,
         tone,
-        u: px,
+        u: px * big,
         v: 0,
-        h: py,
+        h: py * big,
         du: (u / far) * (34 + Math.random() * 40) + px * 1.6 + (Math.random() - 0.5) * 26,
         dv: (v / far) * (18 + Math.random() * 22) + (Math.random() - 0.5) * 14,
         dh: 30 + Math.random() * 75 + py * 0.6,
         wait: ((footY * m - py) / (footY * m)) * 0.05,
-        size: k,
+        size: Math.max(1, Math.round(k * big)),
         life: 0.35 + Math.random() * 0.65,
         ember: Math.random() < 0.16,
       })
