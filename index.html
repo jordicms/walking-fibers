@@ -46,6 +46,7 @@
         <button id="zone" class="cut" title="Girar cámara (Q / E)" aria-label="Girar cámara">
           <span id="street"></span><i data-icon="retry"></i>
         </button>
+        <span id="recording" hidden></span>
         <div id="objective" hidden></div>
         <div id="message"></div>
         <button id="dash" aria-label="Impulso" title="Impulso (espacio)">
@@ -129,6 +130,62 @@
     <section id="shade" hidden>
       <div id="panel" role="dialog" aria-modal="true" aria-labelledby="heading"></div>
     </section>
+    <section id="testHUD" hidden>
+      <div>
+        <div><b id="passName"></b><span id="passTime"></span></div>
+        <div class="bar"><span id="passProgress"></span></div>
+      </div>
+      <button id="stopTest" class="square" aria-label="Cancelar prueba"><i data-icon="close"></i></button>
+    </section>
+    <dialog id="performancePanel" aria-labelledby="testTitle">
+      <header><i data-icon="pulse"></i> Walking Fibers <span id="testKind"></span></header>
+      <h2 id="testTitle"></h2>
+      <div id="testIntro">
+        <div class="testDetails">
+          <p>
+            Verás dos combates automáticos en El Campanar y El Corb. El juego repite cada pelea con tres
+            ajustes de imagen.
+          </p>
+          <ol>
+            <li><b>HD</b>Con reflejos en los charcos</li>
+            <li><b>Ligero</b>Sin reflejos</li>
+            <li><b>Ahorro</b>Sin reflejos y a menor resolución</li>
+          </ol>
+        </div>
+        <div>
+          <p>
+            Mantén el móvil en la misma posición. El informe se queda en tu dispositivo y tú decides si lo
+            compartes.
+          </p>
+          <button id="runTest" class="big"><i data-icon="play"></i>Empezar prueba · 30 s</button>
+        </div>
+      </div>
+      <section id="testReport" hidden>
+        <table class="testDetails">
+          <thead>
+            <tr>
+              <th>Escena</th>
+              <th>Ajuste</th>
+              <th>FPS</th>
+              <th>P95</th>
+              <th>&gt;50 ms</th>
+            </tr>
+          </thead>
+          <tbody id="testRows"></tbody>
+        </table>
+        <div>
+          <p id="explainMetrics">
+            El 95 % de los fotogramas tardó como máximo el tiempo P95, en milisegundos. La última columna
+            cuenta los tirones de más de 50 ms.
+          </p>
+          <button id="copyReport" class="big">Copiar informe</button>
+          <p id="copyStatus" role="status"></p>
+          <textarea id="rawReport" aria-label="Informe para copiar" readonly hidden></textarea>
+          <button id="downloadReport">Guardar informe en .txt</button>
+        </div>
+      </section>
+      <button id="closeTest" class="big secondary">Cerrar</button>
+    </dialog>
     <script>
       /*CODE*/
     </script>

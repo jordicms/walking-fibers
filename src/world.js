@@ -210,13 +210,9 @@ export class World {
   resize() {
     this.w = innerWidth
     this.h = innerHeight
-    const ratio = Math.min(devicePixelRatio, this.light ? 1.5 : 1.8)
-    this.overlay.width = this.w * ratio
-    this.overlay.height = this.h * ratio
-    this.ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
     this.canvas.style.transform = 'none'
     this.baseScale = this.scale = Math.max(this.w / 52, this.h / 32, Math.min(this.h / 25, this.w / 34))
-    this.rig.resize(ratio)
+    this.rig.resize()
     this.setLens()
     this.lastX = null
   }

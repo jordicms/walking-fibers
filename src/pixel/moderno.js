@@ -88,7 +88,6 @@ function crumbs(s) {
 }
 
 class Modern extends Rig {
-  static poor = 0
   people = []
   bits = []
   waves = []
@@ -511,20 +510,19 @@ class Modern extends Rig {
       { pace } = this,
       dt = now - pace.last
     pace.last = now
-    if (dt > 1000) return
+    if (this.testProfile || this.world.stop || dt > 1000) {
+      pace.sum = pace.n = 0
+      return
+    }
     pace.sum += dt
     if (++pace.n < 45) return
-    if (pace.sum / pace.n > 28 && Modern.poor < 2) {
-      Modern.poor++
-      Rig.coarse = true
-    }
+    if (pace.sum / pace.n > 28 && this.pressure < 2) this.pressure++
     pace.sum = pace.n = 0
   }
   flush() {
     const { u, t, steps, world } = this,
       { renderer: r, view, stop } = world
-    this.measure()
-    const rich = Modern.poor < 2
+    const rich = this.profile.reflections
     u.metre.value = (view.zoom * world.lens[0]) / (view.right - view.left) / this.block
     u.fine.value = finer(u.metre.value)
     u.squash.value = stop ? Math.sin(stop.tilt) : sin
@@ -614,6 +612,7 @@ class Modern extends Rig {
     r.autoClear = auto
     r.setClearColor(back, solid)
     this.wipe()
+    this.measure()
   }
 }
 

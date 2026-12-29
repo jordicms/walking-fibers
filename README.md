@@ -52,7 +52,16 @@ Abre el selector de la portada para ver las armas y los retos de los nueve perso
 
 `node scripts/equilibrio.mjs` mide la dificultad: juega el capítulo con cada arma como lo haría alguien torpe, normal, fino o con apuntado asistido, y dice cuántas veces gana.
 
-En el móvil, **Modo ligero** viene activado en pantallas táctiles. Puedes cambiarlo desde **Pausa**. El modo reduce la resolución de la ciudad y reutiliza el último dibujo de las calles durante los desplazamientos cortos.
+### Medir los tirones en el móvil
+
+En pantallas táctiles, **Modo ligero** viene activado de serie. Quita los reflejos de los charcos y mantiene la resolución mientras el juego va fluido. Puedes cambiarlo en **Pausa**. Si la imagen sigue dando tirones, el motor baja automáticamente la resolución de dibujo.
+
+- **[Prueba automática](https://jordicms.github.io/walking-fibers/?medir=1)**. También la encontrarás en **Cómo jugar → Medir rendimiento**. Pulsa **Empezar prueba** y mantén el móvil en la posición en que sueles jugar unos 30 segundos. Se repiten los mismos combates en El Campanar y El Corb en HD, Ligero y Ahorro. Cada pase deja un segundo para calentar el motor y mide los cuatro siguientes. Girar el móvil reinicia la comparación. La prueba conserva tus ajustes y tu progreso.
+- **Durante una partida**, pulsa **Pausa → Medir tirones** y juega como siempre. El juego se pausa tras 30 segundos de juego activo para mostrarte el informe. Puedes terminar antes con **Pausa**.
+
+Pulsa **Copiar informe** para pegarlo en el chat o **Guardar informe en .txt** para adjuntarlo. Añade el modelo de móvil y qué hacías cuando notaste el tirón. El informe se genera en el dispositivo y se comparte solo si tú lo envías.
+
+Los FPS resumen la fluidez media. El P95 es el tiempo entre fotogramas que solo supera el 5 % de las muestras. La última columna cuenta los intervalos de más de 50 ms. El texto incluye los tiempos de simulación y dibujo en JavaScript, las mediciones de GPU si el navegador las permite y, durante una partida, la espera desde un toque hasta que el juego procesa la entrada. Esa espera excluye el tiempo que tarda la pantalla en mostrar el resultado. No se guardan las coordenadas de los toques.
 
 ## Estética
 

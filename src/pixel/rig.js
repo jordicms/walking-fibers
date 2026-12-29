@@ -4,6 +4,7 @@ import { screenVector, worldVector, sin } from '../world.js'
 import { inkCube } from './palette.js'
 import { lamps } from './lights.js'
 import { native } from './scale.js'
+import { quality } from './quality.js'
 
 const max = 26
 export const shader = {
@@ -85,8 +86,11 @@ export const shader = {
 }
 
 export class Rig {
-  // For slow computers: bigger pixels.
-  static coarse = false
+  pressure = 0
+  testProfile = null
+  get profile() {
+    return this.testProfile ?? quality(this.world.light, this.pressure)
+  }
   extra = []
   lens = [1, 1]
   constructor(world) {
@@ -123,7 +127,7 @@ export class Rig {
       whole = (size) => Math.max(1, Math.round(size * dense)) / dense
     const block = stop
       ? (stop.block?.(w, h) ?? whole(Math.min(w, h * 1.7) / 640))
-      : whole((scale / native) * (Rig.coarse ? 1.6 : 1))
+      : whole((scale / native) * (this.profile.coarse ? 1.6 : 1))
     if (block === this.block) return
     this.block = block
     const cols = (this.cols = Math.ceil(w / block / 2) * 2),
@@ -180,22 +184,19 @@ export class Rig {
   }
   begin(x = this.world.x, z = this.world.z, reach = 34) {
     this.extra.length = 0
-    this.nearby = lamps
-      .map((l) => ({ l, d: Math.hypot(l.x - x, l.z - z) }))
-      .filter((a) => a.d < reach)
-      .sort((a, b) => a.d - b.d)
-      .map((a) => a.l)
+    // Most lamps are outside the street on screen. Only sort the nearby ones.
+    const near = []
+    for (const l of lamps) {
+      const d = (l.x - x) ** 2 + (l.z - z) ** 2
+      if (d < reach * reach) near.push({ l, d })
+    }
+    this.nearby = near.sort((a, b) => a.d - b.d).map(({ l }) => l)
   }
   get lights() {
     return this.extra.concat(this.nearby).slice(0, max)
   }
   render(time = 0) {
     const { renderer: r, scene, view } = this.world
-    if (!this.nearby || this.world.stop) {
-      const extra = this.extra.slice()
-      this.begin(this.world.x, this.world.z, 60)
-      this.extra = extra
-    }
     const u = this.pass.uniforms
     const list = this.lights
     for (let i = 0; i < max; i++) {

@@ -19,6 +19,9 @@ import city from '../data/casco.json' with { type: 'json' }
 import { tour, stationStop } from './tour.js'
 import { west, north, east, south } from './navigation.js'
 import { seeded } from './paving.js'
+import { Replay, passes, sampleTime, warmup } from './benchmark.js'
+import { Recording, deviceInfo } from './metrics.js'
+import { offerTest, showReport } from './meter.js'
 
 wear(moderno)
 const $ = (id) => document.getElementById(id)
@@ -147,6 +150,7 @@ function resetInput() {
   $('stick').hidden = true
 }
 function show(next, title = '', content = '', style = '') {
+  if (view === 'playing') recording?.cut()
   view = next
   document.body.dataset.view = view
   const walking = view === 'tour'
@@ -594,6 +598,11 @@ $('how').onclick = () => {
   $('go').onclick = () => story()
   $('panel').insertAdjacentHTML('beforeend', btn('horde', 'Conoce a la horda', 'skull', true))
   $('horde').onclick = bestiary
+  $('panel').insertAdjacentHTML('beforeend', btn('performanceTest', 'Medir rendimiento', 'pulse', true))
+  $('performanceTest').onclick = () => {
+    menu()
+    offerTest(startBenchmark)
+  }
 }
 function bestiary() {
   const cast = [
@@ -646,8 +655,16 @@ function pause() {
       btn('inspect', 'Ver mapa', 'map', true) +
       btn('assist', 'Apuntado · ' + (stats.assist ? 'Asistido' : 'Manual'), 'horn', true) +
       btn('light', 'Modo ligero · ' + (stats.light ? 'Sí' : 'No'), 'bolt', true) +
+      btn('measure', 'Medir tirones · 30 s', 'pulse', true) +
       btn('abandon', 'Salir al menú', 'exit', true),
   )
+  if (recording) finishRecording()
+  $('measure').onclick = () => {
+    startRecording(false)
+    $('recording').hidden = false
+    $('recording').textContent = 'Midiendo · 30 s'
+    resume()
+  }
   $('resume').onclick = resume
   $('inspect').onclick = map
   $('light').setAttribute('aria-pressed', String(stats.light))
@@ -727,6 +744,7 @@ function map() {
   })
 }
 function back() {
+  if (view === 'benchmark') return stopBenchmark()
   if (view === 'story') return plaza ? menu() : finishScene()
   if (view === 'tour') return menu()
   if (view === 'playing') return pause()
@@ -881,7 +899,11 @@ function paint() {
   }
 }
 window.addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.altKey || e.metaKey) return
+  if (e.ctrlKey || e.altKey || e.metaKey || $('performancePanel').open) return
+  if (view === 'benchmark') {
+    if (e.code === 'Escape') stopBenchmark()
+    return
+  }
   const code = e.code
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(code) && view === 'playing')
     e.preventDefault()
@@ -938,6 +960,13 @@ window.addEventListener('blur', () => {
   pause()
 })
 document.addEventListener('visibilitychange', () => {
+  if (trial) {
+    if (document.hidden) {
+      recording.cut()
+      recording.frames.length = trial.first
+    } else runPass(trial.index)
+    return
+  }
   if (document.hidden) pause()
   if (plaza) {
     prevTime = performance.now()
@@ -945,6 +974,14 @@ document.addEventListener('visibilitychange', () => {
   }
 })
 window.addEventListener('resize', () => {
+  if (trial) {
+    if (innerWidth !== world.w || innerHeight !== world.h) {
+      recording.finish()
+      startBenchmark()
+    }
+    return
+  }
+  recording?.cut()
   if (view === 'tour') {
     world.resize()
     world.visit(tour[visiting])
@@ -1025,8 +1062,106 @@ function concertStop() {
   return world.w > world.h ? wideStage : tallStage
 }
 const pressed = (a, b) => Number(keys.has(a) || keys.has(b))
+// Diagnostics are opt-in. The only output is a report on this device.
+let recording, trial, measurementInfo
+const sceneNames = {
+  terrace: 'Campanar',
+  street: 'Calle',
+  concert: 'El Corb',
+  boss: 'Revisor',
+  rescue: 'Rescate',
+  practice: 'Práctica',
+}
+function startRecording(automatic) {
+  recording = new Recording(world.renderer.getContext())
+  const mode = automatic
+    ? 'Automática'
+    : [
+        'Partida',
+        game.hero.look ?? 'supervivencia',
+        stats.assist ? 'asistido' : 'manual',
+        stats.audio ? 'con audio' : 'sin audio',
+      ].join(' · ')
+  measurementInfo = mode + ' · ' + deviceInfo()
+}
+function finishRecording() {
+  const active = recording
+  recording = null
+  $('recording').hidden = true
+  // The renderer can still have a final GL pass pending in this task.
+  queueMicrotask(() => showReport(measurementInfo, active.finish(), false))
+}
+function runPass(index) {
+  const replay = new Replay(passes[index])
+  trial = { index, replay, first: recording.frames.length }
+  game = replay.game
+  world.rig.testProfile = replay.pass.profile
+  updateAt = 0
+  dressArm()
+  $('passName').textContent =
+    index + 1 + '/' + passes.length + ' · ' + replay.pass.stage + ' · ' + replay.pass.profile.name
+  paint()
+}
+function startBenchmark() {
+  world.orient(terraceAngle)
+  world.resize()
+  startRecording(true)
+  runPass(0)
+  show('benchmark')
+  $('testHUD').hidden = false
+  $('passTime').textContent = '30 s'
+  $('passProgress').style.width = '0%'
+}
+function stopBenchmark(completed = false) {
+  const rows = recording.finish()
+  trial = recording = null
+  world.rig.testProfile = null
+  $('testHUD').hidden = true
+  menu()
+  if (completed) showReport(measurementInfo, rows, true)
+}
+function testFrame(now) {
+  if (document.hidden) return
+  const { index, replay } = trial
+  const length = warmup + sampleTime
+  trial.start ??= now
+  let elapsed = now - trial.start
+  recording.tick(now)
+  if (elapsed >= warmup) {
+    // Slow first frames and shader compilation must not shorten the sample.
+    trial.measuring ??= now
+    elapsed = warmup + (now - trial.measuring)
+    if (elapsed >= length) {
+      if (index + 1 === passes.length) stopBenchmark(true)
+      else runPass(index + 1)
+      return
+    }
+    recording.start(now, replay.pass.stage, replay.pass.profile.name)
+  }
+  replay.advance(elapsed)
+  recording.drawing()
+  paint()
+  recording.painted(world, game)
+  const progress = (index + Math.min(1, elapsed / length)) / passes.length
+  const pct = Math.floor(progress * 100)
+  if (pct !== trial.pct) {
+    trial.pct = pct
+    $('passTime').textContent = Math.ceil(((1 - progress) * length * passes.length) / 1000) + ' s'
+    $('passProgress').style.width = pct + '%'
+  }
+}
+$('stopTest').onclick = () => stopBenchmark()
+function sampleTouch(e) {
+  if (recording && view === 'playing' && e.pointerType === 'touch') {
+    recording.input ??= e.timeStamp > 1e12 ? e.timeStamp - performance.timeOrigin : e.timeStamp
+  }
+}
+window.addEventListener('pointerdown', sampleTouch, { passive: true })
+window.addEventListener('pointermove', sampleTouch, { passive: true })
+
 function loop(now) {
-  if (view === 'story' && plaza && !document.hidden) {
+  if (view === 'benchmark') testFrame(now)
+  else if (view === 'story' && plaza && !document.hidden) {
     plaza.step(Math.max(0, Math.min(0.2, (now - prevTime) / 1000)))
     syncPlaza()
     if (plaza) {
@@ -1038,8 +1173,17 @@ function loop(now) {
   } else if (view === 'tour' && tour[visiting] === concertView && !document.hidden) {
     look.drawConcert(world, concertView, now / 1000)
   } else if (!$('menu').hidden && !document.hidden) {
-    look.drawMenu(world, now / 1000, stats.selected)
+    // Leave one still menu frame behind the test dialog while reading results.
+    if (!$('performancePanel').open || world.stop?.id !== 'title' || world.lastX == null)
+      look.drawMenu(world, now / 1000, stats.selected)
   } else if (view === 'playing') {
+    if (recording) {
+      recording.tick(now)
+      recording.start(now, sceneNames[game.phase] ?? 'Supervivencia', world.rig.profile.name)
+      const remaining = Math.ceil((30000 - recording.elapsed) / 1000)
+      const label = 'Midiendo · ' + Math.max(0, remaining) + ' s'
+      if ($('recording').textContent !== label) $('recording').textContent = label
+    }
     const [dx, dz] = worldVector(
       pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft') + (joy?.u || 0),
       pressed('KeyS', 'ArrowDown') - pressed('KeyW', 'ArrowUp') + (joy?.v || 0),
@@ -1054,10 +1198,15 @@ function loop(now) {
       remain -= step
     }
     soundEffects(before)
+    recording?.drawing()
     paint()
+    recording?.painted(world, game)
     if (game.state === 'scene') story(true)
     if (game.state === 'upgrade') upgrade()
-    if (game.state === 'won' || game.state === 'lost') end()
+    if (game.state === 'won' || game.state === 'lost') {
+      end()
+      if (recording) finishRecording()
+    } else if (recording?.elapsed >= 30000) pause()
   }
   prevTime = now
   requestAnimationFrame(loop)
@@ -1078,4 +1227,5 @@ function directVisit() {
 }
 window.addEventListener('hashchange', directVisit)
 if (location.hash) document.fonts.ready.then(directVisit)
+else if (new URLSearchParams(location.search).get('medir') === '1') offerTest(startBenchmark)
 requestAnimationFrame(loop)
