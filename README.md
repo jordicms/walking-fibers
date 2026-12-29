@@ -1,10 +1,12 @@
 # Walking Fibers
 
+**[Jugar en el navegador](https://jordicms.github.io/walking-fibers/)** · [Paseo 3D por Benicàssim](https://jordicms.github.io/walking-fibers/#teatre)
+
 La última canción ya ha sonado y la Plaça de la Constitució sigue llena. Te quedan **tres minutos hasta el amanecer**, un megáfono y todo el casco de Benicàssim para salir por piernas.
 
 ![Una partida en la Plaça de la Constitució, entre el Teatre Municipal Francesc Tàrrega y la cúpula de Sant Tomàs](docs/plaza.jpg)
 
-## Jugar
+## Jugar en local
 
 Con Node.js 22.12 o posterior, npm y un navegador moderno con WebGL 2, ejecuta estos comandos y abre [localhost:3000](http://localhost:3000).
 
@@ -61,6 +63,10 @@ El mapa viene de [Brisa · Benicàssim, revisión 429faae](https://github.com/jo
 - [src/world.js](src/world.js), [src/geometry.js](src/geometry.js) y [src/paving.js](src/paving.js) dibujan la escena ortográfica en Three.js. Se nivela el suelo y se reinterpretan las fachadas, las cubiertas, el color y los toldos. Los edificios que estorban a la cámara bajan de altura. Las terrazas, palmeras y bancos son decorativos. Sin WebGL 2 se utiliza un plano simplificado.
 - [src/facades.js](src/facades.js) coloca escaparates, marquesinas, murales y rótulos en sus fachadas. Los toldos inclinados y las proporciones de las letras están adaptados al ángulo del juego. [src/cars.js](src/cars.js) genera los vehículos. Hay 21 en plazas del aparcamiento de Bayer y 18 en posiciones elegidas junto a las aceras.
 - [src/navigation.js](src/navigation.js) usa las mismas huellas para el movimiento, las rutas y la línea de tiro. Los zombis comparten un campo de distancias local. [src/game.js](src/game.js) controla las oleadas, el combate y la progresión. Los personajes son dibujos animados en 2D sobre la ciudad 3D.
+
+## Publicación en GitHub Pages
+
+Cada actualización de `main` ejecuta [el flujo de publicación](.github/workflows/pages.yml) con Node.js 24. Tras superar las pruebas, compila el juego y publica únicamente `dist/`. También se puede lanzar a mano desde [GitHub Actions](https://github.com/jordicms/walking-fibers/actions/workflows/pages.yml).
 
 ## Pruebas
 
