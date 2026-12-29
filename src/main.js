@@ -33,7 +33,7 @@ function distress() {
 distress()
 
 const saveKey = 'walking-fibers-v1'
-const stats = { total: 0, best: 0, audio: true }
+const stats = { total: 0, best: 0, audio: true, light: matchMedia('(pointer:coarse)').matches }
 try {
   Object.assign(stats, JSON.parse(localStorage.getItem(saveKey) ?? '{}'))
 } catch {}
@@ -137,7 +137,7 @@ function tourHash(id = '') {
   history.replaceState(null, '', location.pathname + location.search + (id ? '#' + id : ''))
 }
 function visit(index) {
-  world ??= new World($('city'), $('overlay'))
+  world ??= new World($('city'), $('overlay'), stats.light)
   if (!world.renderer) {
     show(
       'credits',
@@ -183,7 +183,7 @@ function startGame() {
   if (origin) tourHash()
   game = new Game(stats.total, Math.random, origin)
   show('playing')
-  world ??= new World($('city'), $('overlay'))
+  world ??= new World($('city'), $('overlay'), stats.light)
   world.orient(origin ? tour[visiting].a : undefined)
   world.resize()
   updateAt = 0
@@ -282,10 +282,20 @@ function pause() {
       ' / 03:00</p>' +
       btn('resume', 'Continuar', 'play') +
       btn('inspect', 'Ver mapa', 'map', true) +
+      btn('light', 'Modo ligero · ' + (stats.light ? 'Sí' : 'No'), 'bolt', true) +
       btn('abandon', 'Salir al menú', 'exit', true),
   )
   $('resume').onclick = resume
   $('inspect').onclick = map
+  $('light').setAttribute('aria-pressed', String(stats.light))
+  $('light').onclick = () => {
+    stats.light = world.light = !stats.light
+    save()
+    world.resize()
+    paint()
+    $('light').setAttribute('aria-pressed', String(stats.light))
+    $('light').innerHTML = icon('bolt') + 'Modo ligero · ' + (stats.light ? 'Sí' : 'No')
+  }
   $('abandon').onclick = menu
 }
 function map() {

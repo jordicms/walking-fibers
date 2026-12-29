@@ -113,13 +113,24 @@ function inView(obj, stop, w, h) {
   return obj.decor || far <= front || far > front + obj.h / Math.tan(stop.tilt)
 }
 
+// The roof cutaway is the one camera-dependent part of the static street.
+function roofScale(obj, u, v) {
+  const lateral = Math.max(0, obj.left - u, u - obj.right)
+  const depth = obj.top - v
+  const edge = Math.max(lateral, depth - obj.h * 0.54, -depth - 1)
+  const show = Math.min(1, Math.max(0, (edge - 0.7) / 3.2))
+  return (0.84 + 0.16 * show) * (0.16 + 0.84 * show)
+}
+
 export class World {
+  cutaways = []
   scene = new T.Scene()
   camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 220)
   tiles = new Map()
   entries = cityEntries()
   visitCamera = this.camera.clone()
-  constructor(canvas, overlay) {
+  constructor(canvas, overlay, light = false) {
+    this.light = light
     this.canvas = canvas
     this.overlay = overlay
     this.ctx = overlay.getContext('2d')
@@ -163,16 +174,19 @@ export class World {
   resize() {
     this.w = innerWidth
     this.h = innerHeight
-    const ratio = Math.min(devicePixelRatio, 1.8)
+    const ratio = Math.min(devicePixelRatio, this.light ? 1.5 : 1.8)
     this.overlay.width = this.w * ratio
     this.overlay.height = this.h * ratio
     this.ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
     this.scale = Math.max(this.w / 52, this.h / 32, Math.min(this.h / 25, this.w / 34))
     if (this.renderer) {
-      this.renderer.setPixelRatio(Math.min(1.45, ratio, 1850 / this.w))
-      this.renderer.setSize(this.w, this.h, false)
-      const x = this.w / this.scale / 2,
-        y = this.h / this.scale / 2
+      this.pad = this.light ? Math.ceil(Math.min(this.scale * 1.6, 54)) : 0
+      const w = this.w + 2 * this.pad,
+        h = this.h + 2 * this.pad
+      this.renderer.setPixelRatio(Math.min(this.light ? 1.15 : 1.45, ratio, 1850 / w))
+      this.renderer.setSize(w, h, false)
+      const x = w / this.scale / 2,
+        y = h / this.scale / 2
       Object.assign(this.camera, { left: -x, right: x, top: y, bottom: -y })
       this.camera.updateProjectionMatrix()
     } else {
@@ -213,9 +227,28 @@ export class World {
     this.x = hero.x
     this.z = hero.z
     if (this.x === this.lastX && this.z === this.lastZ) return
+    const [u, v] = screenVector(this.x, this.z)
+    // An orthographic pan translates every static point by the same number
+    // of pixels. Move the overscanned city under the live actors until a
+    // roof changes or the edge of the rendered area approaches the screen.
+    const pad = stop || !this.renderer ? 0 : this.pad
+    if (pad && this.lastX != null) {
+      const [a, b] = screenVector(this.lastX - this.x, this.lastZ - this.z)
+      const dx = a * this.scale,
+        dy = b * sin * this.scale
+      if (
+        Math.max(Math.abs(dx), Math.abs(dy)) <= pad - 2 &&
+        this.cutaways.every((o) => Math.abs(o.mesh.scale.y - roofScale(o, u, v)) * o.h * cos * this.scale < 2)
+      ) {
+        this.canvas.style.transform = 'translate3d(' + (dx - pad) + 'px,' + (dy - pad) + 'px,0)'
+        return
+      }
+    }
+    this.canvas.style.width = this.w + 2 * pad + 'px'
+    this.canvas.style.height = this.h + 2 * pad + 'px'
+    this.canvas.style.transform = pad ? 'translate3d(' + -pad + 'px,' + -pad + 'px,0)' : 'none'
     this.lastX = this.x
     this.lastZ = this.z
-    const [u, v] = screenVector(this.x, this.z)
     const camera = stop ? this.visitCamera : this.camera
     const angle = stop?.a ?? yaw,
       elevation = stop?.tilt ?? tilt
@@ -226,8 +259,8 @@ export class World {
     const y = stop?.y ?? 0.74 / cos
     const span = stop && (this.w < this.h ? (stop.portrait ?? stop.width * 0.7) : stop.width)
     const scale = stop ? Math.min(this.w / span, this.h / stop.height) : this.scale
-    const w = this.w / scale / 2,
-      halfH = this.h / scale / 2
+    const w = (this.w / 2 + pad) / scale,
+      halfH = (this.h / 2 + pad) / scale
     const h = (halfH + (stop ? y * ce : 0)) / se
     if (stop) {
       Object.assign(camera, { left: -w, right: w, top: halfH, bottom: -halfH })
@@ -260,9 +293,10 @@ export class World {
     const L = tileSize
     for (let x = Math.floor((this.x - ex) / L) * L; x < this.x + ex; x += L)
       for (let z = Math.floor((this.z - ez) / L) * L; z < this.z + ez; z += L) {
-        const name = (stop?.id ?? '') + x + ',' + z
+        const res = pad ? 16 : 24
+        const name = (stop?.id ?? '') + res + ':' + x + ',' + z
         if (!this.tiles.has(name)) {
-          const canvas = paintTile(x, z, hidden),
+          const canvas = paintTile(x, z, hidden, res),
             tile = { canvas }
           if (!c) {
             const map = new T.CanvasTexture(canvas)
@@ -308,6 +342,7 @@ export class World {
     }
 
     this.walls.length = 0
+    this.cutaways.length = 0
     for (const obj of this.entries) {
       const visible = stop
         ? obj.onTour
@@ -334,12 +369,8 @@ export class World {
           this.walls.push(part)
         }
       } else this.walls.push(obj)
-      // Shorten walls just in front of the camera, keeping their footprint fixed.
-      const lateral = Math.max(0, obj.left - u, u - obj.right)
-      const depth = obj.top - v
-      const edge = Math.max(lateral, depth - obj.h * 0.54, -depth - 1)
-      const show = Math.min(1, Math.max(0, (edge - 0.7) / 3.2))
-      obj.mesh.scale.y = (0.84 + 0.16 * show) * (0.16 + 0.84 * show)
+      this.cutaways.push(obj)
+      obj.mesh.scale.y = roofScale(obj, u, v)
     }
     camera.position.set(this.x + sa * ce * 100, y + se * 100, this.z + ca * ce * 100)
     camera.lookAt(this.x, y, this.z)

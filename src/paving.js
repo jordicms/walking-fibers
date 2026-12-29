@@ -14,9 +14,8 @@ export function line(ctx, poly, close = true) {
   if (close) ctx.closePath()
 }
 
-export function paintTile(x, z, hidden) {
-  const size = tileSize,
-    res = 24
+export function paintTile(x, z, hidden, res = 24) {
+  const size = tileSize
   const c = document.createElement('canvas')
   c.width = c.height = size * res
   const ctx = c.getContext('2d', { alpha: false })
