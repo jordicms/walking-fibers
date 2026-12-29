@@ -96,15 +96,19 @@
       <div id="record" hidden></div>
     </section>
     <section id="story" hidden aria-label="Historia">
-      <div id="panelArt" role="img"></div>
-      <div id="flock" aria-hidden="true"></div>
+      <div
+        id="panelArt"
+        role="img"
+        aria-label="Viñeta de humor. Robe zombi enseña los bolsillos vacíos frente a los altavoces de El Corb."
+      ></div>
       <div id="location" class="tag"></div>
-      <button id="skip">Saltar escena<i data-icon="fast"></i></button>
+      <button id="skip"><span id="skipLabel">Saltar escena</span><i data-icon="fast"></i></button>
       <div id="speech">
         <div id="talking" aria-live="polite"></div>
         <div id="steps">
           <button id="prevLine" aria-label="Frase anterior"><i data-icon="left"></i></button>
           <span id="count"></span>
+          <button id="auto" aria-label="Avance automático del diálogo" title="Avance automático">Auto</button>
           <button id="advance" class="big"><span id="actionText"></span><i data-icon="right"></i></button>
         </div>
       </div>

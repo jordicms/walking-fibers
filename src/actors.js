@@ -8,13 +8,41 @@ const ink = '#161528',
   lemon = '#ffe24b',
   ivory = '#fff3ce'
 const frames = new Map()
-function render(kind, phase) {
+const neighbors = [
+  ['#ee4f5c', '#49303c', 1],
+  ['#49bead', '#783e32', 2],
+  ['#f5aa18', '#312635', 4],
+  ['#3da68c', '#ce7337', 1],
+  ['#f7efdb', '#2c2230', 2],
+  ['#ad6fd3', '#faa441', 1],
+  ['#fd7154', '#542f37', 4],
+  ['#5194cc', '#9c5231', 1],
+  ['#ef414f', '#533b43', 0],
+  ['#57c9aa', '#392333', 3],
+  ['#965075', '#cab178', 0],
+  ['#58c2e6', '#382339', 3],
+  ['#534795', '#8b531f', 0],
+  ['#5dc5a5', '#502331', 4],
+]
+const children = [
+  ['#ff4266', '#4e293d', 2],
+  ['#5ccde2', '#77382a', 3],
+  ['#a38cfd', '#271b30', 1],
+  ['#ffce35', '#57392f', 3],
+]
+function render(kind, phase, cafe = false) {
+  const local = kind.startsWith('guest')
+    ? neighbors[Number(kind.slice(5))]
+    : kind.startsWith('kid')
+      ? children[Number(kind.slice(3))]
+      : null
+  const atTable = cafe && phase === -1
   const hero = kind === 'hero',
     fiber = kind === 'fiber',
     roto = kind === 'roto',
     corb = kind === 'corb',
     boss = kind === 'boss'
-  const skin = hero || crew[kind] ? '#ffbf82' : fiber ? '#92dfae' : roto ? '#86cba6' : '#b0d98e'
+  const skin = hero || crew[kind] || local ? '#ffbf82' : fiber ? '#92dfae' : roto ? '#86cba6' : '#b0d98e'
   const shade = hero ? '#db6755' : '#3e9182'
   const shirt = hero || boss ? hair : fiber ? '#ee4863' : roto ? '#f4af25' : corb ? '#499ab1' : '#fb8855'
   const canvas = document.createElement('canvas')
@@ -58,21 +86,97 @@ function render(kind, phase) {
   }
   const moving = phase !== -1
   const step = moving ? Math.sin((phase * Math.PI) / 4) : 0
+  function seatedLegs(color, shoe) {
+    for (const x of [-10, 9]) {
+      c.save()
+      c.translate(x, 0)
+      path('M-6 -30Q7 -32 13 -25L12 -7H2L1 -17Q-10 -18 -6 -30Z', color)
+      path('M2 -13H12L19 -7 17 -4H1Z', shoe, ink, 3)
+      c.restore()
+    }
+  }
+  if (local) {
+    const [colour, locks, style] = local
+    if (style === 1 || style === 2) oval(-3, -70, 29, 30, locks)
+    if (atTable) seatedLegs(skin, ivory)
+    else
+      for (const side of [-1, 1]) {
+        c.save()
+        c.translate(side * 8, -29)
+        c.rotate(-side * (0.18 + step * 0.71))
+        path('M-6 0H6L7 21H-6Z', skin)
+        path('M-7 16H7L13 23L11 26H-7Z', ivory, ink, 3)
+        c.restore()
+      }
+    c.translate(-3, -Math.abs(step) * 4)
+    arm(9, -49, 14, 9 - 15 * step, skin)
+    path('M-14 -53Q-1 -63 14 -53L19 -38L14 -37L18 -22L-18 -22L-14 -38L-21 -40Z', colour)
+    path('M-16 -23L-14 -31L14 -35L18 -23Z', '#39204155', null)
+    if (style === 0 || style === 3) path('M-13 -44L13 -42M-12 -37L14 -35', null, ivory, 3)
+    else
+      for (const [x, y] of [
+        [-5, -46],
+        [6, -41],
+        [-3, -33],
+        [10, -28],
+      ])
+        oval(x, y, 2, 2, ivory, null)
+    if (style === 1) oval(-15, -101, 14, 13, locks)
+    if (style === 2) path('M-12 -88Q-30 -117 -40 -88Q-42 -70 -50 -67Q-33 -60 -27 -78Z', locks)
+    if (cafe === 'back') {
+      oval(5, -77, 23, 24, skin)
+      path('M-26 -80Q-25 -108 4 -104Q22 -104 26 -82L20 -84Q17 -62 12 -51L-9 -52Q-27 -58 -26 -80Z', locks)
+      path('M-16 -87Q-11 -98 5 -96L0 -93L7 -92Q-10 -92 -16 -87Z', '#ffffff59', null)
+      if (style === 4) path('M-25 -80Q-26 -57 -30 -42Q-10 -30 16 -45L15 -63', locks)
+      oval(19, -72, 5, 6, skin, ink, 2)
+      if (style === 3)
+        path('M-25 -83Q-24 -111 3 -108Q18 -108 24 -90L35 -85L35 -81L22 -81Q-5 -90 -25 -83Z', colour)
+      if (style === 2 || style === 1 || style === 4) oval(18, -67, 3, 3, lemon, ink, 1.8)
+      path('M-25 -40Q-3 -47 23 -41L21 -11H-23Z', '#256672')
+      path('M-21 -38Q0 -43 21 -38L19 -34Q0 -38 -20 -34Z', '#4ab5af', null)
+      return canvas
+    }
+    c.save()
+    c.translate(0, -77)
+    c.rotate(0.05 * step)
+    oval(0, 0, 24, 25, skin)
+    path('M-20 1Q-32 -19 -15 -25Q19 -38 26 -6L14 -12L16 -6Q6 -8 2 -15Q-2 -6 -14 -6L-16 4Z', locks)
+    oval(-21, 6, 5.6, 6, skin, ink, 2.4)
+    if (style === 1 || style === 2) oval(-20, 11, 3.8, 4, lemon, ink, 1.8)
+    if (style === 3) {
+      path('M-25 -14Q-21 -36 2 -31Q19 -30 24 -14L36 -10L33 -7L12 -8L-24 -9Z', colour)
+      path('M-22 -15Q-12 -20 22 -15', null, ivory, 3)
+    }
+    if (style === 0) path('M-24 -8L-13 9L5 17L22 7Q18 32 -1 23Q-18 20 -20 10Z', locks, ink, 2)
+    for (const x of [-5, 14]) {
+      oval(x, 1, 6.5, 7, ivory, null)
+      oval(x + 1.6, 1, 4, 6, ink, null)
+      oval(x + 2, 0, 1.5, 1.55, ivory, null)
+      path('M' + (x - 5) + ' -6l10 -2', null, locks, 2)
+    }
+    path('M-2 12Q8 14 15 10Q9 23 -2 12Z', ivory, ink, 2.4)
+    if (style !== 0) oval(-10, 10, 5, 2.7, '#ff746f99', null)
+    c.restore()
+    arm(-14, -45, 10 + 12 * step, 13, skin)
+    return canvas
+  }
   if (crew[kind]) {
     const face = '#f3aa70',
       sun = '#ffca90',
       beard = '#533536',
       tint = crew[kind].color
     const striped = kind === 'fede' || kind === 'migue'
-    for (const side of [1, -1]) {
-      c.save()
-      c.translate(side * 8, -29)
-      c.rotate(-side * (0.2 + step * 0.68))
-      path('M-7 0H7L6 21H-6Z', striped ? face : '#354362')
-      path('M-7 12L7 11 8 19Q15 20 14 25L-7 26Z', striped ? ivory : hair)
-      path('M-6 24H13', null, lemon, 2)
-      c.restore()
-    }
+    if (atTable) seatedLegs(striped ? face : '#354362', striped ? ivory : hair)
+    else
+      for (const side of [1, -1]) {
+        c.save()
+        c.translate(side * 8, -29)
+        c.rotate(-side * (0.2 + step * 0.68))
+        path('M-7 0H7L6 21H-6Z', striped ? face : '#354362')
+        path('M-7 12L7 11 8 19Q15 20 14 25L-7 26Z', striped ? ivory : hair)
+        path('M-6 24H13', null, lemon, 2)
+        c.restore()
+      }
     c.translate(-3, -Math.abs(step) * 4)
     arm(13, -52, 14, -4 + 8 * step, face)
     path('M-17 -20L-15 -34L-23 -40L-18 -56Q1 -68 18 -55L23 -43L17 -37L19 -21Z', tint)
@@ -148,6 +252,7 @@ function render(kind, phase) {
     )
     c.restore()
     arm(-14, -45, 10 + 11 * step, 12, face)
+    if (cafe) return canvas
     c.translate(23, -36 + step * 3)
     if (kind === 'tu') {
       path('M-18 -7H11L17 10Q15 17 7 10L3 6H-9L-17 13Q-26 14 -18 -7Z', hair)
@@ -298,9 +403,9 @@ function render(kind, phase) {
 function darken(c) {
   return c === '#ee4863' ? '#ffb242' : '#192241'
 }
-export function sprite(kind, t, moving = true) {
-  const phase = moving ? Math.floor(t * 13) % 8 : -1
-  const key = kind + phase
-  if (!frames.has(key)) frames.set(key, render(kind, phase))
+export function sprite(kind, t, moving = true, cafe = false) {
+  const phase = moving ? (cafe ? (2 * Math.floor(t * 8)) % 8 : Math.floor(t * 13) % 8) : -1
+  const key = kind + ':' + phase + (cafe ? ':' + cafe : '')
+  if (!frames.has(key)) frames.set(key, render(kind, phase, cafe))
   return frames.get(key)
 }

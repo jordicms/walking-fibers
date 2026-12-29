@@ -1,7 +1,11 @@
 import { Chapter } from './chapter.js'
 import { crew, ids, finishRun } from './crew.js'
 import { opening, concert, portrait } from './story.js'
-import { campanar, corb } from './locations.js'
+import { Plaza } from './plaza.js'
+import { PlazaView } from './plaza-view.js'
+import cafeAudio from '../art/plaza.mp3'
+import rushAudio from '../art/revuelo.mp3'
+import { campanar, corb, terraceAngle } from './locations.js'
 import { Game, clock, distance, stamp } from './game.js'
 import { World, worldVector } from './world.js'
 import { drawGame, drawMap } from './comic.js'
@@ -62,6 +66,11 @@ function save() {
 const music = new Audio(track)
 music.loop = true
 const cue = new Audio(hit)
+const ambience = new Audio(cafeAudio)
+ambience.loop = true
+ambience.volume = 0.56
+const scramble = new Audio(rushAudio)
+scramble.volume = 0.57
 cue.preservesPitch = false
 function soundEffects(time) {
   if (!stats.audio) return
@@ -84,6 +93,13 @@ function syncAudio() {
   if (stats.audio && ['playing', 'upgrade'].includes(view)) music.play().catch(() => {})
   else music.pause()
   if (!stats.audio) cue.pause()
+  const onTerrace = stats.audio && view === 'story' && plaza && !document.hidden
+  if (onTerrace && pageNumber < 2) ambience.play().catch(() => {})
+  else ambience.pause()
+  if (!onTerrace || pageNumber < 2) {
+    scramble.pause()
+    if (pageNumber < 2) scramble.currentTime = 0
+  } else if (!scramble.ended) scramble.play().catch(() => {})
 }
 $('sound').onclick = () => {
   stats.audio = !stats.audio
@@ -191,6 +207,7 @@ function menu() {
     tourHash()
   }
   game = null
+  plaza = plazaView = null
   faces()
   music.currentTime = 0
   $('record').hidden = !stats.total
@@ -287,77 +304,113 @@ function selectCrew(id) {
 $('roster').onclick = () => selectCrew(stats.selected)
 let lines = [],
   pageNumber = 0,
-  finale = false
+  plaza = null,
+  plazaView = null
 function story(atCorb = false) {
-  finale = atCorb
-  lines = finale ? concert(game.hero.look) : opening(stats.selected, matchMedia('(pointer:coarse)').matches)
   pageNumber = 0
+  if (atCorb) {
+    lines = concert(game.hero.look)
+  } else {
+    game = new Chapter(stats.selected, stats.total)
+    lines = opening(stats.selected, matchMedia('(pointer:coarse)').matches)
+    plaza = new Plaza(game, lines)
+    plaza.auto = !matchMedia('(prefers-reduced-motion: reduce)').matches
+    world ??= new World($('city'), $('overlay'), stats.light)
+    world.orient(terraceAngle)
+    world.resize()
+    plazaView = new PlazaView(world, plaza, $('talking'))
+    ambience.currentTime = 0
+    scramble.currentTime = 0
+  }
+  $('story').className = plaza ? 'inPlaza' : ''
+  $('skipLabel').textContent = 'Saltar escena'
+  $('story').dataset.scene = plaza ? 'terrace' : 'corb'
+  $('panelArt').hidden = !!plaza
+  $('auto').hidden = !plaza
+  $('location').textContent = plaza ? 'El Campanar · Viernes, 19:42' : 'El Corb · Parodia ficticia'
   show('story')
-  $('location').textContent = finale
-    ? 'El Corb · Parodia ficticia'
-    : 'Cap. 01  /  El Campanar · Viernes, 19:42'
   readLine()
+  prevTime = performance.now()
 }
 function readLine() {
-  const [id, text] = lines[pageNumber]
-  const mood = finale ? 'corb' : pageNumber >= 2 ? 'panic' : 'terrace'
-  $('story').dataset.scene = mood
-  $('panelArt').setAttribute(
-    'aria-label',
-    {
-      corb: 'Viñeta de humor. Robe zombi enseña los bolsillos vacíos frente a los altavoces de El Corb.',
-      panic: 'La terraza se vacía, vuelan las palomas y la gente echa a correr.',
-      terrace: 'Las familias toman algo en las mesas de El Campanar mientras los niños juegan.',
-    }[mood],
-  )
-  const h = crew[id]
+  const [id, text] = lines[pageNumber],
+    h = crew[id]
+  $('story').dataset.scene = !plaza ? 'corb' : pageNumber >= 2 ? 'panic' : 'terrace'
   $('talking').innerHTML =
-    (h ? portrait(id) : '') + '<div><b>' + (h?.name ?? id) + '</b><p>' + text + '</p></div>'
-  $('prevLine').disabled = !pageNumber
+    (!plaza && h ? portrait(id) : '') + '<div><b>' + (h?.name ?? id) + '</b><p>' + text + '</p></div>'
+  $('prevLine').disabled = pageNumber === 0
   $('count').textContent = pageNumber + 1 + ' / ' + lines.length
   $('actionText').textContent =
-    pageNumber + 1 < lines.length ? 'Siguiente' : finale ? '¡Al ataque!' : '¡A por ellos!'
-  if (mood === 'panic' && !$('flock').childElementCount) {
-    $('flock').innerHTML = Array.from(
-      { length: 12 },
-      (_, i) =>
-        '<i style="left:' +
-        (17 + i * 5) +
-        '%;top:' +
-        (47 + (i % 4) * 6) +
-        '%;animation-delay:' +
-        0.055 * i +
-        's"></i>',
-    ).join('')
-  } else if (mood !== 'panic') $('flock').replaceChildren()
+    pageNumber + 1 < lines.length ? 'Siguiente' : plaza ? '¡A jugar!' : '¡Al ataque!'
+  $('talking').style.transform = ''
+  $('talking').style.visibility = ''
+  if (plaza) {
+    $('story').classList.toggle('plan', plaza.last)
+    $('auto').setAttribute('aria-pressed', String(plaza.auto))
+    $('advance').style.setProperty('--elapsed', '0%')
+    plazaView.measure()
+    plazaView.draw()
+    syncAudio()
+  }
 }
 function finishScene() {
   if (view !== 'story') return
-  if (!finale) return playChapter()
-  game.beginConcert()
+  if (plaza) {
+    plaza.release()
+    plaza = plazaView = null
+    $('objective').hidden = false
+  } else game.beginConcert()
   updateAt = 0
   resume()
   paint()
 }
+function syncPlaza() {
+  if (plaza.cleared) return finishScene()
+  if (plaza.index !== pageNumber) {
+    pageNumber = plaza.index
+    readLine()
+  }
+  if ($('story').classList.contains('ready') !== plaza.canPlay) {
+    $('story').classList.toggle('ready', plaza.canPlay)
+    $('skipLabel').textContent = plaza.canPlay ? 'Jugar ya' : 'Saltar escena'
+  }
+  $('story').classList.toggle('leaving', plaza.ending)
+  $('talking').style.visibility = plaza.waiting ? 'hidden' : ''
+}
 function nextLine() {
-  if (pageNumber + 1 === lines.length) return finishScene()
-  pageNumber++
-  readLine()
+  if (plaza) {
+    plaza.next()
+    syncPlaza()
+  } else if (pageNumber + 1 === lines.length) finishScene()
+  else {
+    pageNumber++
+    readLine()
+  }
 }
 function previousLine() {
-  if (pageNumber > 0) {
+  if (plaza) {
+    plaza.back()
+    syncPlaza()
+  } else if (pageNumber > 0) {
     pageNumber--
     readLine()
   }
+}
+$('auto').onclick = () => {
+  plaza.auto = !plaza.auto
+  $('auto').setAttribute('aria-pressed', String(plaza.auto))
 }
 $('advance').onclick = nextLine
 $('prevLine').onclick = previousLine
 $('panelArt').onclick = nextLine
 $('talking').onclick = nextLine
+$('story').onclick = (e) => {
+  if (plaza && e.target === $('story')) nextLine()
+}
 $('skip').onclick = finishScene
 function playChapter() {
   game = new Chapter(stats.selected, stats.total)
-  launch(-1.28)
+  launch(terraceAngle)
 }
 function chapterResult() {
   const earned = finishRun(stats, game)
@@ -420,7 +473,7 @@ $('credits').onclick = () => {
   show(
     'credits',
     'Créditos',
-    '<p>Walking Fibers · Benicàssim</p><p>Ciudad adaptada de <a href="https://github.com/jordicms/gtaksim" target="_blank" rel="noopener">Brisa</a> de jordicms, siguiendo el proceso de BeniDOOM.</p><p><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap y colaboradores</a> · ODbL<br>Dirección General del Catastro · INSPIRE</p><small>Motor 3D Three.js · Anton, Bangers y Barlow · Ilustraciones con ImageGen y música original con Sound. Historia y diálogos de ficción. La aparición de Robe es una parodia.</small>',
+    '<p>Walking Fibers · Benicàssim</p><p>Ciudad adaptada de <a href="https://github.com/jordicms/gtaksim" target="_blank" rel="noopener">Brisa</a> de jordicms, siguiendo el proceso de BeniDOOM.</p><p><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap y colaboradores</a> · ODbL<br>Dirección General del Catastro · INSPIRE</p><small>Motor 3D Three.js · Anton, Bangers y Barlow · Ilustraciones con ImageGen. Música y ambientes originales con Sound. Historia y diálogos de ficción. La aparición de Robe es una parodia.</small>',
   )
 }
 $('how').onclick = () => {
@@ -583,7 +636,7 @@ function map() {
   })
 }
 function back() {
-  if (view === 'story') return finale ? finishScene() : menu()
+  if (view === 'story') return plaza ? menu() : finishScene()
   if (view === 'tour') return menu()
   if (view === 'playing') return pause()
   if (['paused', 'map'].includes(view)) return resume()
@@ -716,6 +769,10 @@ window.addEventListener('keydown', (e) => {
     back()
     return
   }
+  if (plaza?.canPlay && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown'].includes(code)) {
+    e.preventDefault()
+    finishScene()
+  }
   if (view === 'story') {
     if (['Enter', 'Space'].includes(code) && document.activeElement?.tagName === 'BUTTON') return
     if (['Enter', 'Space', 'ArrowRight', 'ArrowLeft'].includes(code)) {
@@ -754,6 +811,10 @@ window.addEventListener('blur', () => {
 })
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause()
+  if (plaza) {
+    prevTime = performance.now()
+    syncAudio()
+  }
 })
 window.addEventListener('resize', () => {
   if (view === 'tour') {
@@ -762,7 +823,10 @@ window.addEventListener('resize', () => {
   }
   if (game && world) {
     world.resize()
-    paint()
+    if (plaza) {
+      plazaView.measure()
+      plazaView.draw()
+    } else paint()
   }
 })
 $('dash').onpointerdown = (e) => {
@@ -770,6 +834,7 @@ $('dash').onpointerdown = (e) => {
   dash = true
 }
 $('overlay').onpointerdown = (e) => {
+  if (plaza?.canPlay) finishScene()
   if (joy || view !== 'playing') return
   $('overlay').setPointerCapture(e.pointerId)
   joy = { id: e.pointerId, x: e.clientX, y: e.clientY, u: 0, v: 0 }
@@ -796,7 +861,14 @@ $('overlay').onlostpointercapture = (e) => {
 }
 const pressed = (a, b) => Number(keys.has(a) || keys.has(b))
 function loop(now) {
-  if (view === 'playing') {
+  if (view === 'story' && plaza && !document.hidden) {
+    plaza.step(Math.max(0, Math.min(0.2, (now - prevTime) / 1000)))
+    syncPlaza()
+    if (plaza) {
+      plazaView.draw()
+      $('advance').style.setProperty('--elapsed', (plaza.auto ? 100 * plaza.progress : 0) + '%')
+    }
+  } else if (view === 'playing') {
     const [dx, dz] = worldVector(
       pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft') + (joy?.u || 0),
       pressed('KeyS', 'ArrowDown') - pressed('KeyW', 'ArrowUp') + (joy?.v || 0),
@@ -819,6 +891,7 @@ function loop(now) {
   requestAnimationFrame(loop)
 }
 menu()
+document.fonts.ready.then(() => plazaView?.measure())
 function directVisit() {
   const index = tour.findIndex((stop) => location.hash === '#' + stop.id)
   if (index >= 0 && !game) visit(index)

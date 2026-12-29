@@ -1,6 +1,6 @@
 import * as T from 'three'
 import city from '../data/casco.json' with { type: 'json' }
-import { stage, footprint } from './locations.js'
+import { stage, footprint, campanar } from './locations.js'
 import { concertStage, terrace, cafe, loadSigns, monument, paintedWall, streetBuilding } from './facades.js'
 import { parkedCar } from './cars.js'
 import { church, tree, plazaFurniture } from './geometry.js'
@@ -92,8 +92,8 @@ function cityEntries() {
   entries.push(
     entry(
       [
-        [-914, -239],
-        [-906, -230],
+        [campanar.x - 15, campanar.z - 16],
+        [campanar.x + 7, campanar.z + 12],
       ],
       1.5,
       terrace,
@@ -192,7 +192,7 @@ export class World {
     this.overlay.width = this.w * ratio
     this.overlay.height = this.h * ratio
     this.ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
-    this.scale = Math.max(this.w / 52, this.h / 32, Math.min(this.h / 25, this.w / 34))
+    this.baseScale = this.scale = Math.max(this.w / 52, this.h / 32, Math.min(this.h / 25, this.w / 34))
     if (this.renderer) {
       this.pad = this.light ? Math.ceil(Math.min(this.scale * 1.6, 54)) : 0
       const w = this.w + 2 * this.pad,
@@ -235,7 +235,18 @@ export class World {
     this.ctx.clearRect(0, 0, this.w, this.h)
     this.draw(stop, stop)
   }
-  draw(hero, stop = null) {
+  draw(hero, stop = null, scaleOverride = this.baseScale) {
+    // Animate the orthographic lens without reallocating the mobile render target.
+    if (this.scale !== scaleOverride) {
+      this.scale = scaleOverride
+      if (this.renderer) {
+        const x = (this.w / 2 + this.pad) / this.scale,
+          y = (this.h / 2 + this.pad) / this.scale
+        Object.assign(this.camera, { left: -x, right: x, top: y, bottom: -y })
+        this.camera.updateProjectionMatrix()
+      }
+      this.lastX = null
+    }
     if (this.stop !== stop || stop) this.lastX = null
     this.stop = stop
     this.x = hero.x

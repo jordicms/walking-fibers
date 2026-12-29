@@ -6,7 +6,9 @@ Es viernes en El Campanar. Fede ha pedido tercios para todos, los niños juegan 
 
 ## Capítulo 1 · Rescata a Fede
 
-Pulsa **Rescata a Fede** para empezar. Las viñetas avanzan al tocar la imagen o pulsar la flecha derecha. Puedes volver atrás con la izquierda o saltar la escena. El reloj se detiene durante los diálogos y al elegir mejoras.
+Pulsa **Rescata a Fede** para empezar en la terraza de El Campanar. La cámara sigue a quien habla en la plaza 3D. En cuanto se vaya el último vecino, puedes arrastrar en la plaza o usar WASD para salir corriendo. Si sigues leyendo, la partida empezará al terminar las instrucciones. El reloj y el combate esperan hasta que empieces a jugar. También se detienen durante el diálogo de El Corb y al elegir mejoras.
+
+La conversación avanza sola. Pulsa **Auto** para leer a tu ritmo, toca la plaza o un bocadillo para avanzar y usa las flechas izquierda y derecha para repasar las frases. **Saltar escena** te lleva directamente a la acción. Si tienes activada la reducción de movimiento, empiezas con el avance manual.
 
 Tienes **2 minutos y medio** para llegar a El Corb, cortar el bis y sacar de allí a Fede. Sigue la línea amarilla desde El Campanar. Las dos estrellas dan un nivel y recuperan hasta 35 de vida. Los zombis también sueltan pulseras de experiencia.
 
@@ -89,7 +91,7 @@ El mapa viene de [Brisa · Benicàssim, revisión 429faae](https://github.com/jo
 - [src/world.js](src/world.js), [src/geometry.js](src/geometry.js) y [src/paving.js](src/paving.js) dibujan la escena ortográfica en Three.js. Se nivela el suelo y se reinterpretan las fachadas, las cubiertas, el color y los toldos. Los edificios que estorban a la cámara bajan de altura. Las terrazas, palmeras y bancos son decorativos. Sin WebGL 2 se utiliza un plano simplificado.
 - [src/facades.js](src/facades.js) coloca escaparates, marquesinas, murales y rótulos en sus fachadas. Los toldos inclinados y las proporciones de las letras están adaptados al ángulo del juego. [src/cars.js](src/cars.js) genera los vehículos. Hay 21 en plazas del aparcamiento de Bayer y 18 en posiciones elegidas junto a las aceras.
 - [src/navigation.js](src/navigation.js) usa las mismas huellas para el movimiento, las rutas y la línea de tiro. Los zombis comparten un campo de distancias local. [src/game.js](src/game.js) controla las oleadas, el combate y la progresión. Los personajes son dibujos animados en 2D sobre la ciudad 3D.
-- [src/chapter.js](src/chapter.js) controla el rescate, las armas y el combate de El Corb. [src/crew.js](src/crew.js) define las fichas y los desbloqueos. [src/story.js](src/story.js) contiene el guion.
+- [src/chapter.js](src/chapter.js) controla el rescate, las armas y el combate de El Corb. [src/crew.js](src/crew.js) define las fichas y los desbloqueos. [src/story.js](src/story.js) contiene el guion. [src/plaza.js](src/plaza.js) coordina los movimientos de los vecinos y los primeros cuatro enemigos de la partida. [src/plaza-view.js](src/plaza-view.js) sitúa la cámara, los personajes y los bocadillos en la terraza.
 
 ## Publicación en GitHub Pages
 
@@ -97,10 +99,10 @@ Cada actualización de `main` ejecuta [el flujo de publicación](.github/workflo
 
 ## Pruebas
 
-`npm test` comprueba la geometría, los recorridos, las colisiones, las mejoras, el impulso y el rescate completo con las nueve armas, además del modo Supervivencia. `npm run check` añade la compilación y pruebas de navegador en escritorio y móvil emulado, incluida la carga del HTML sin red. Usa Chrome o Chromium. Si hace falta, indica el ejecutable con `CHROME_PATH`.
+`npm test` comprueba la presentación de la peña, el paso de la escena al combate, la geometría, los recorridos, las colisiones, las mejoras, el impulso y el rescate completo con las nueve armas, además del modo Supervivencia. `npm run check` añade la compilación y pruebas de navegador en escritorio y móvil emulado, incluida la carga del HTML sin red. Usa Chrome o Chromium. Si hace falta, indica el ejecutable con `CHROME_PATH`.
 
 ## Créditos
 
 Ciudad, geometría, escaparates y murales de [Brisa](https://github.com/jordicms/gtaksim), de jordicms. Cartografía derivada de [© OpenStreetMap y sus colaboradores](https://www.openstreetmap.org/copyright) bajo ODbL y de la [Dirección General del Catastro, INSPIRE](https://www.catastro.hacienda.gob.es/esp/inspire.asp). Los comercios y festivales son referencias locales. Las situaciones y los personajes son ficticios.
 
-Portada, retratos y viñetas ilustrados con ImageGen. La historia y los diálogos son ficticios. La viñeta de Robe es una parodia. Música instrumental y efecto del megáfono generados con Sound, editados para el juego. La compilación incluye los avisos de licencia de Three.js, Anton, Bangers, Barlow y Barlow Condensed.
+Portada, retratos y viñetas ilustrados con ImageGen. La historia y los diálogos son ficticios. La viñeta de Robe es una parodia. La música instrumental, el ambiente de la terraza, el revuelo y el efecto del megáfono se han generado con Sound y editado para el juego. La compilación incluye los avisos de licencia de Three.js, Anton, Bangers, Barlow y Barlow Condensed.

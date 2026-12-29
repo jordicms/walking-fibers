@@ -11,3 +11,19 @@ export const footprint = {
   ].map(([i, j]) => [stage.x + (i * stage.depth) / 2, stage.z + (j * stage.width) / 2]),
 }
 export const amps = [-1, 1].map((side) => ({ x: stage.x - 3, z: stage.z + side * 4.5, name: 'Altavoz' }))
+
+// Coordinates follow the long side of the terrace and its aisle, in metres.
+export const terraceAngle = -1.28
+export function onPlaza(u, v) {
+  const c = Math.cos(terraceAngle),
+    s = Math.sin(terraceAngle)
+  return { x: campanar.x + c * u + s * v, z: campanar.z - s * u + c * v }
+}
+export const seatGap = 1.54
+export const cafeTables = [
+  [0, 1.66, 7],
+  [-7.75, 10, 2],
+  [7.45, 1.66, 2],
+  [-1.45, 8.6, 2],
+  [3.65, 8.65, 2],
+]

@@ -1387,16 +1387,9 @@ body[data-view='crew'] #tools {
 #panelArt {
   position: absolute;
   inset: 0 0 6%;
-  background: url('../art/terraza.webp') center 53% / cover no-repeat;
+  background: url('../art/bis.webp') 50% 20% / cover no-repeat;
   z-index: -1;
   cursor: pointer;
-}
-#story[data-scene='panic'] #panelArt {
-  background-image: url('../art/estampida.webp');
-}
-#story[data-scene='corb'] #panelArt {
-  background-image: url('../art/bis.webp');
-  background-position: 50% 20%;
 }
 #story:after {
   content: '';
@@ -1498,57 +1491,6 @@ body[data-view='crew'] #tools {
   font: 800 20px/1 var(--font);
   color: var(--cream);
   text-shadow: 1px 2px var(--ink);
-}
-#flock {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-#flock i {
-  position: absolute;
-  width: 27px;
-  height: 12px;
-  animation: fly 2s both ease-in;
-}
-#flock i:before,
-#flock i:after {
-  content: '';
-  position: absolute;
-  width: 60%;
-  height: 100%;
-  border-radius: 50%;
-  border-top: 5px solid var(--ink);
-  transform-origin: right;
-  animation: flap 0.19s infinite alternate;
-}
-#flock i:before {
-  left: 0;
-}
-#flock i:after {
-  right: 0;
-  transform-origin: left;
-  animation-direction: alternate-reverse;
-}
-@keyframes fly {
-  from {
-    transform: translate(0, 0) scale(0.5);
-  }
-  to {
-    transform: translate(30vw, -80vh) scale(1.8);
-  }
-}
-@keyframes flap {
-  from {
-    transform: rotate(-23deg);
-  }
-  to {
-    transform: rotate(29deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  #flock {
-    display: none;
-  }
 }
 #objective {
   position: absolute;
@@ -1908,5 +1850,230 @@ body:is(
   }
   .rewards .portrait {
     width: 48px;
+  }
+}
+/* The opening uses the live city and actor canvases behind the dialogue. */
+#story.inPlaza {
+  background: transparent;
+  cursor: pointer;
+}
+#story.inPlaza:after {
+  background: linear-gradient(#1b112f45, transparent 11%, transparent 86%, #1b112f80);
+}
+.inPlaza #speech {
+  display: contents;
+}
+.inPlaza #location,
+.inPlaza #skip {
+  z-index: 2;
+  font-size: clamp(14px, 1.35vw, 22px);
+  border: 3px solid var(--ink);
+  padding: 0.48em 0.74em;
+  top: clamp(12px, 2.5vh, 30px);
+  white-space: nowrap;
+  max-width: none;
+  margin: 0;
+  box-shadow: -2px 3px var(--ink);
+}
+.inPlaza #location {
+  left: var(--space);
+  background: var(--yellow);
+  color: var(--ink);
+  transform: rotate(-2deg) skewX(-5deg);
+}
+.inPlaza #skip {
+  right: var(--space);
+  color: var(--cream);
+}
+.inPlaza #talking {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  min-height: 0;
+  width: clamp(340px, 33vw, 510px);
+  max-width: calc(100% - 24px);
+  text-align: center;
+  padding: clamp(19px, 1.75vw, 29px) clamp(17px, 1.6vw, 27px) clamp(13px, 1.1vw, 22px);
+  background: #fff8e4;
+  border: 4px solid #1c152d;
+  border-radius: 28px 31px 26px 37px;
+  box-shadow: -3px 4px #1c152d;
+  will-change: transform;
+}
+.inPlaza #talking b {
+  position: absolute;
+  left: 6%;
+  top: 0;
+  transform: translateY(-63%) rotate(-3deg) skewX(-6deg);
+  padding: 0.13em 0.64em 0.17em;
+  background: var(--yellow);
+  color: var(--ink);
+  text-transform: uppercase;
+  border: 3px solid var(--ink);
+  font: 400 clamp(18px, 1.7vw, 28px)/1 Bangers;
+  box-shadow: -1px 2px var(--ink);
+  letter-spacing: 0.045em;
+  white-space: nowrap;
+}
+.inPlaza #talking p {
+  margin: 0;
+  font:
+    600 clamp(17px, 1.55vw, 25px)/1.13 Barlow,
+    sans-serif;
+}
+.inPlaza.plan #talking {
+  border-radius: 8px;
+  max-width: min(91%, 560px);
+  width: 100%;
+}
+.inPlaza.plan #talking b {
+  background: var(--aqua);
+}
+.inPlaza #steps {
+  position: absolute;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  right: var(--space);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  padding: 5px 7px;
+  background: var(--ink);
+  box-shadow: -2px 4px var(--ink);
+  transform: skewX(-5deg);
+}
+.inPlaza #steps button {
+  box-shadow: none;
+  border: 0;
+  border-radius: 4px;
+  transform: none;
+  height: 40px;
+  min-height: 0;
+  margin: 0;
+}
+.inPlaza #advance {
+  font-size: clamp(17px, 1.5vw, 24px);
+  padding: 0 16px;
+  overflow: hidden;
+}
+.inPlaza #advance:after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 5px;
+  width: var(--elapsed);
+  background: #ff492e;
+}
+.inPlaza #auto {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 7px;
+  color: var(--cream);
+  font-size: 17px;
+}
+.inPlaza #auto:before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px currentColor;
+}
+.inPlaza #auto[aria-pressed='true'] {
+  color: var(--aqua);
+}
+.inPlaza #auto[aria-pressed='true']:before {
+  background: currentColor;
+}
+/* The last two lines are optional. A drag on the street already reaches the joystick. */
+.inPlaza.ready {
+  pointer-events: none;
+}
+.inPlaza.ready :is(#skip, #talking, #steps) {
+  pointer-events: auto;
+}
+.inPlaza.ready #skip {
+  background: var(--yellow);
+  color: var(--ink);
+}
+.inPlaza.leaving {
+  visibility: hidden;
+}
+@media (max-width: 620px) {
+  .inPlaza #steps {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%) skewX(-4deg);
+    gap: 8px;
+    padding: 4px;
+    width: max-content;
+    max-width: 96vw;
+  }
+  .inPlaza #count {
+    font-size: 16px;
+    white-space: nowrap;
+  }
+  .inPlaza #prevLine {
+    width: 37px;
+  }
+  .inPlaza #advance {
+    padding: 0 11px;
+    font-size: 17px;
+  }
+  .inPlaza #auto {
+    font-size: 15px;
+  }
+  .inPlaza #skip,
+  .inPlaza #location {
+    font-size: clamp(12px, 3.55vw, 16px);
+    padding: 0.52em 0.45em;
+  }
+  .inPlaza #skip {
+    right: 10px;
+  }
+  .inPlaza #location {
+    left: 10px;
+  }
+  .inPlaza #talking {
+    width: min(324px, 88%);
+    padding: 20px 14px 13px;
+    border-width: 3px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .inPlaza #steps {
+    bottom: 11px;
+    gap: 10px;
+    padding: 2px 5px;
+  }
+  .inPlaza #steps button {
+    height: 32px;
+  }
+  .inPlaza #count,
+  .inPlaza #auto,
+  .inPlaza #advance {
+    font-size: 15px;
+  }
+  .inPlaza #talking {
+    width: min(354px, 60%);
+    padding: 16px 14px 10px;
+    border-width: 3px;
+  }
+  .inPlaza #talking p {
+    font-size: 15px;
+  }
+  .inPlaza #talking b {
+    font-size: 17px;
+  }
+  .inPlaza #location,
+  .inPlaza #skip {
+    top: 9px;
+    padding: 0.38em 0.6em;
+    font-size: 13px;
   }
 }

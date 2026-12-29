@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { cafeTables, terraceAngle, seatGap, onPlaza } from './locations.js'
 import city from '../data/casco.json' with { type: 'json' }
 import { Batch, building } from './geometry.js'
 import storefronts from '../data/comercios.webp'
@@ -444,21 +445,39 @@ export function concertStage(stage) {
 
 export function terrace() {
   const batch = new Batch()
-  for (const [x, z] of [
-    [-912, -238],
-    [-912, -234.5],
-    [-912, -231],
-    [-908, -237],
-  ]) {
-    batch.box(ink, x, 0, z, 0.17, 0.76, 0.17)
-    batch.box('#f5b670', x, 0.76, z, 1.65, 0.13, 1.18)
-    for (const i of [-1, 1]) {
-      batch.box('#236882', x + i * 1.06, 0, z, 0.57, 0.42, 0.61)
-      batch.box(ink, x + i * 1.34, 0.42, z, 0.09, 0.44, 0.61)
-      batch.box('#9b4a1f', x + 0.42 * i, 0.9, z - 0.18, 0.16, 0.34, 0.16)
-      batch.box('#632d22', x + 0.42 * i, 1.24, z - 0.18, 0.08, 0.12, 0.08)
-      batch.box('#ffb932', x + 0.33 * i, 0.9, z + 0.26, 0.19, 0.25, 0.19)
-      batch.box(ivory, x + 0.33 * i, 1.15, z + 0.26, 0.19, 0.045, 0.19)
+  for (const [u, v, count] of cafeTables) {
+    const { x, z } = onPlaza(u, v)
+    const f = [x, z, terraceAngle]
+    const b = (...args) => beam(batch, f, ...args)
+    const wood = '#e89850',
+      teal = '#15878b',
+      straw = '#ffcc65'
+    for (let i = 0; i < count; i++) {
+      const a = (i - (count - 1) / 2) * seatGap
+      b(ink, a, 0, 0, 0.62, 0.06, 0.6)
+      b(ink, a, 0.06, 0, 0.14, 0.74, 0.14)
+      b(ink, a, 0.78, 0, seatGap, 0.11, 1.68)
+      b(i % 2 ? wood : '#ffb45c', a, 0.89, 0, seatGap - 0.024, 0.04, 1.63)
+      // A checked runner, tapas and green bottles join all the pushed-together tables.
+      b('#f45545', a, 0.934, 0, seatGap, 0.014, 0.43)
+      for (let j = 0; j < 4; j++) b('#ff9375', a - 0.64 + j * 0.39, 0.95, 0, 0.14, 0.012, 0.43)
+      b(ivory, a + 0.24, 0.97, 0, 0.48, 0.06, 0.32)
+      b(i % 2 ? '#85a136' : '#db6e2b', a + 0.24, 1.04, 0, 0.31, 0.06, 0.2)
+      const bottle = i % 3 ? '#1f6349' : '#894524'
+      b(bottle, a - 0.38, 0.95, 0.03, 0.17, 0.38, 0.16)
+      b(bottle, a - 0.38, 1.32, 0.03, 0.085, 0.18, 0.085)
+      b(ivory, a - 0.38, 1.05, 0.03, 0.18, 0.14, 0.17)
+      b('#f83650', a - 0.38, 1.42, 0.03, 0.1, 0.047, 0.1)
+      for (const sign of [-1, 1]) {
+        const seat = sign * 1.35
+        b(ink, a, 0.03, seat, 0.68, 0.39, 0.62)
+        b(teal, a, 0.42, seat, 0.78, 0.09, 0.75)
+        b('#095463', a, 0.44, seat + 0.34 * sign, 0.79, 0.51, 0.085)
+        b(teal, a, 0.95, seat + 0.34 * sign, 0.8, 0.075, 0.09)
+        b('#bd5d17', a - 0.2, 0.94, 0.52 * sign, 0.22, 0.35, 0.21)
+        b(straw, a - 0.2, 1.03, 0.52 * sign, 0.24, 0.28, 0.22)
+        b(ivory, a - 0.2, 1.31, 0.52 * sign, 0.25, 0.055, 0.23)
+      }
     }
   }
   return batch.mesh()

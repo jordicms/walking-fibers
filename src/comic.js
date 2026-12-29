@@ -1,4 +1,4 @@
-import { campanar, corb, rescue, footprint, stage } from './locations.js'
+import { corb, rescue, footprint, stage } from './locations.js'
 import { sprite } from './actors.js'
 import { enemies, distance } from './game.js'
 import { screenVector, sin, yaw } from './world.js'
@@ -78,27 +78,6 @@ function streetScene(world, g, actors) {
   const { ctx: c, scale: s, w, h } = world
   const p = g.hero,
     t = g.t
-  if (t < 3.65) {
-    // Families run towards the open square, the group breaks in both directions.
-    const fleeing = ['carlos', 'david', 'javier', 'migue', 'rafa', 'pepe', 'tu', 'fede'].filter(
-      (id) => id !== p.look,
-    )
-    for (let i = 0; i < 14; i++) {
-      const child = i >= 7,
-        id = fleeing[i % 7],
-        k = Math.max(0, t - (i % 4) * 0.1)
-      const right = i % 7 === 6
-      const a = {
-        kind: id,
-        x: campanar.x - 1.6 - (i % 3) * 1.48 - k * (right ? -1.35 : 2.4 + (i % 3) * 0.66),
-        z: campanar.z + ((i % 7) - 3) * 1.3 + (right ? 4.7 : -3.3 - (i % 4) * 0.46) * k,
-        dir: right ? 1 : -2.3,
-        offset: i * 0.22,
-      }
-      const [x, y] = world.project(a)
-      actors.push({ a, x, y, scale: s * (child ? 0.57 : 0.93), alpha: Math.min(1, (3.65 - t) * 1.7), child })
-    }
-  }
   if (distance(p, rescue) < 40) {
     const [x, y] = world.project(rescue),
       free = g.phase === 'rescue'
@@ -283,10 +262,10 @@ function drawShots(world, g) {
 }
 
 export function drawGame(world, g) {
-  const { w, h, ctx: c, scale: s } = world
   const p = g.hero,
     t = g.t
   world.draw(p)
+  const { w, h, ctx: c, scale: s } = world
   c.clearRect(0, 0, w, h)
   const project = (a) => world.project(a)
   const visible = (x, y) => x > -130 && x < w + 130 && y > -70 && y < h + 170
@@ -396,14 +375,13 @@ export function drawGame(world, g) {
       soundWave(c, x, y, s * f.r * k, 0, Math.PI, f.type === 'pulse' ? mint : pink)
     c.restore()
   }
-  for (const { a, x, y, scale, hidden, alpha, child } of actors.sort((a, b) =>
+  for (const { a, x, y, scale, hidden } of actors.sort((a, b) =>
     a.a === p ? 1 : b.a === p ? -1 : a.y - b.y,
   )) {
     const hero = a === p
-    const img = !child && sprite(a.look ?? a.kind, t + (a.offset || 0), !a.idle && (!hero || a.moving))
+    const img = sprite(a.look ?? a.kind, t + (a.offset || 0), !a.idle && (!hero || a.moving))
     c.save()
     c.translate(x, y)
-    if (alpha != null) c.globalAlpha = alpha
     if (hidden) c.globalAlpha = 0.35
     if (hero && !world.light) {
       c.shadowColor = '#ffed87'
@@ -414,23 +392,7 @@ export function drawGame(world, g) {
     if (hero && t < g.hurtEnd && Math.sin(t * 38) > 0) c.globalAlpha = 0.81
     if (a.flash > t && !world.light) c.filter = 'brightness(1.7)'
     const unit = scale / 41
-    if (child) {
-      c.scale(unit, unit)
-      ring(c, 0, -38, 17, ['#f54c50', '#639ed3', '#f8c240'][Math.floor(a.offset * 4) % 3], ink, 3)
-      ring(c, 0, -70, 27, '#f8b679', ink, 3)
-      ring(c, 0, -83, 24, '#6a3d32', ink, 3)
-      ring(c, 12, -62, 3, ink)
-      ring(c, -3, -62, 3, ink)
-      ring(c, 9, -49, 4, ink)
-      c.lineWidth = 9
-      c.strokeStyle = ink
-      for (const k of [-1, 1]) {
-        c.beginPath()
-        c.moveTo(6 * k, -22)
-        c.lineTo((9 + Math.sin(t * 19) * 9) * k, -4)
-        c.stroke()
-      }
-    } else c.drawImage(img, -72 * unit, -129 * unit, 144 * unit, 132 * unit)
+    c.drawImage(img, -72 * unit, -129 * unit, 144 * unit, 132 * unit)
     c.restore()
     if (hero) {
       const offset = y - 3.5 * scale + Math.sin(t * 5) * 3
