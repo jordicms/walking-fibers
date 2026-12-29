@@ -24,8 +24,8 @@ async function setup(options) {
   })
   return page
 }
-// One look per run, or all of them: node scripts/browser.mjs [comic|maqueta|pixel]
-const looks = process.argv[2] ? [process.argv[2]] : ['comic', 'maqueta', 'pixel']
+// One look per run, or all of them: node scripts/browser.mjs [comic|maqueta|pixel|oleo|trencadis|lana]
+const looks = process.argv[2] ? [process.argv[2]] : ['comic', 'maqueta', 'pixel', 'oleo', 'trencadis', 'lana']
 async function dress(page, look) {
   await page.click('#looksHere [data-look-id="' + look + '"]')
   assert.equal(await page.getAttribute('html', 'data-look'), look)

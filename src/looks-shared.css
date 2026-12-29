@@ -46,6 +46,35 @@
     left: 42%;
   }
 }
+/* Six looks: two rows wherever one does not fit. */
+#panel .looks,
+#looksHere .looks {
+  width: max-content;
+  max-width: 100%;
+}
+html #panel .looks {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 4px;
+  margin-inline: auto;
+}
+@media (max-width: 900px) {
+  html .looks {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    gap: 4px;
+  }
+  html .looks button {
+    padding: 0 7px;
+    min-height: 40px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  #looksHere {
+    max-width: calc(100% - 130px);
+  }
+}
 /* These looks draw the menu and the concert with the live city. */
 html:not([data-look='comic']) :is(#menu, #story.live) {
   background: transparent;

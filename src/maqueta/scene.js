@@ -4,16 +4,16 @@ import { enemies, distance } from '../game.js'
 import { cast } from './figures.js'
 import { Rig } from './rig.js'
 import { Shelf } from './props.js'
+import { look } from '../look.js'
 import { toy, ground } from './materials.js'
 
-const blue = '#1f5c9e',
-  coral = '#ff5a5a',
+const coral = '#ff5a5a',
   gold = '#ffc928',
   teal = '#1fb8ac'
 const confetti = ['#ff6f61', '#ffd04a', '#35b6c0', '#ffffff', '#a894ff']
 
-function words(c, text, x, y, size, color = '#ffffff', edge = blue) {
-  c.font = size + 'px "Titan One"'
+function words(c, text, x, y, size, color = '#ffffff', edge = look.type.edge) {
+  c.font = size + 'px ' + ((/^[-+]?\d/.test(text) && look.type.digits) || look.type.title)
   c.textAlign = 'center'
   c.lineJoin = 'round'
   c.lineWidth = size * 0.26
@@ -22,8 +22,8 @@ function words(c, text, x, y, size, color = '#ffffff', edge = blue) {
   c.fillStyle = color
   c.fillText(text, x, y)
 }
-function pill(c, text, x, y, size, back = '#ffffff', ink = blue) {
-  c.font = '700 ' + size + 'px Fredoka'
+function pill(c, text, x, y, size, back = look.type.paper, ink = look.type.ink) {
+  c.font = '700 ' + size + 'px ' + look.type.text
   c.textAlign = 'center'
   const w = c.measureText(text).width + size * 1.3,
     h = size * 1.62
@@ -308,7 +308,7 @@ function street(world, g, labels, near) {
     shelf.ring(d.x, d.z, d.r, coral, 1)
   }
 }
-function singer(rig, t) {
+export function singer(rig, t) {
   rig.person('robe', stage.x - 0.9, stage.z + Math.sin(t * 0.9) * 0.5, Math.PI, 1.25, {
     t,
     lift: 1.05,
@@ -541,5 +541,5 @@ export function booth() {
   for (const kind of cast.slice(9)) sprites[kind] = shot(kind, 1.3, 1.55, 264)
   renderer.dispose()
   renderer.forceContextLoss()
-  return { faces: faces.toDataURL('image/png'), sprites }
+  return { canvas: faces, faces: faces.toDataURL('image/png'), sprites }
 }

@@ -159,6 +159,8 @@ function tree(x, z, r, isPalm) {
 
 export const maqueta = {
   id: 'maqueta',
+  base: 'maqueta',
+  type: { title: '"Titan One"', text: 'Fredoka', edge: '#1f5c9e', ink: '#1f5c9e', paper: '#ffffff' },
   name: 'Maqueta',
   tilt: 0.78,
   sky: '#f3b79a',

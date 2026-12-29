@@ -34,19 +34,27 @@ En el móvil, **Modo ligero** viene activado en pantallas táctiles. Puedes camb
 
 ## Estéticas
 
-El mismo juego se puede ver de tres maneras. Se eligen en la portada o en **Pausa**, también a mitad de partida, y el navegador recuerda la última.
+El mismo juego se puede ver de seis maneras. Se eligen en la portada o en **Pausa**, también a mitad de partida, y el navegador recuerda la última.
 
 | Maqueta | 16 bits |
 | --- | --- |
 | ![Persecución en El Campanar como una maqueta soleada, con muñecos y casas de cartón](docs/maqueta.jpg) | ![La misma plaza de noche en pixel art, con farolas y ventanas encendidas](docs/16bits.jpg) |
 
+| **Óleo** | **Trencadís** |
+| ![La plaza pintada a pinceladas gruesas, con sombras violetas](docs/oleo.jpg) | ![La plaza hecha de azulejo roto, con tejados azul cobalto y turquesa](docs/trencadis.jpg) |
+| **Lana** | |
+| ![La plaza tejida a punto, con tejados granates](docs/lana.jpg) | |
+
 - **Maqueta** es un Benicàssim en miniatura, a pleno sol. Los personajes son muñecos 3D con sombra propia. Si el equipo no llega a 35 imágenes por segundo, baja la calidad sola.
 - **16 bits** pasa la ciudad a una paleta de 54 colores, con el píxel a la vista. Es de noche: alumbran las farolas, los escaparates y las ventanas.
+- **Óleo** repinta cada imagen con miles de pinceladas que siguen las formas, a la manera de Sorolla.
+- **Trencadís** hace la ciudad con teselas de azulejo roto. Los personajes son de porcelana.
+- **Lana** teje la ciudad a punto de media. En la portada, el cielo es un jersey con calaveras y palmeras.
 - **Cómic** es la original.
 
-Se puede enlazar cada una con `#maqueta`, `#pixel` o `#comic`.
+Se puede enlazar cada una con `#maqueta`, `#pixel`, `#oleo`, `#trencadis`, `#lana` o `#comic`.
 
-[src/look.js](src/look.js) define qué decide una estética: los colores de los materiales, la inclinación de la cámara, el dibujo de los personajes y los efectos. Las nuevas están en [src/maqueta](src/maqueta) y [src/pixel](src/pixel). Las reglas del juego no dependen de ella.
+[src/look.js](src/look.js) define qué decide una estética: los colores de los materiales, la inclinación de la cámara, el dibujo de los personajes y los efectos. Las nuevas están en [src/maqueta](src/maqueta), [src/pixel](src/pixel) y [src/materia](src/materia). Las tres de `materia` parten de la maqueta. Las piezas se colocan en metros sobre el plano de la imagen, así que se quedan pegadas a la calle al correr. Los personajes, los rótulos y las señales de peligro usan piezas más finas para que se lean. Las reglas del juego no dependen de ella.
 
 ## Jugar en local
 
@@ -115,10 +123,10 @@ Cada actualización de `main` ejecuta [el flujo de publicación](.github/workflo
 
 ## Pruebas
 
-`npm test` comprueba la presentación de la peña, el paso de la escena al combate, la geometría, los recorridos, las colisiones, las mejoras, el impulso y el rescate completo con las nueve armas, además del modo Supervivencia. `npm run check` añade la compilación y pruebas de navegador en escritorio y móvil emulado, incluida la carga del HTML sin red. Las repite con las tres estéticas. Para probar una sola, usa `node scripts/browser.mjs maqueta`. Usa Chrome o Chromium. Si hace falta, indica el ejecutable con `CHROME_PATH`.
+`npm test` comprueba la presentación de la peña, el paso de la escena al combate, la geometría, los recorridos, las colisiones, las mejoras, el impulso y el rescate completo con las nueve armas, además del modo Supervivencia. `npm run check` añade la compilación y pruebas de navegador en escritorio y móvil emulado, incluida la carga del HTML sin red. Las repite con las seis estéticas. Para probar una sola, usa `node scripts/browser.mjs maqueta`. Usa Chrome o Chromium. Si hace falta, indica el ejecutable con `CHROME_PATH`.
 
 ## Créditos
 
 Ciudad, geometría, escaparates y murales de [Brisa](https://github.com/jordicms/gtaksim), de jordicms. Cartografía derivada de [© OpenStreetMap y sus colaboradores](https://www.openstreetmap.org/copyright) bajo ODbL y de la [Dirección General del Catastro, INSPIRE](https://www.catastro.hacienda.gob.es/esp/inspire.asp). Los comercios y festivales son referencias locales. Las situaciones y los personajes son ficticios.
 
-Portada, retratos y viñetas ilustrados con ImageGen. La historia y los diálogos son ficticios. La viñeta de Robe es una parodia. La música instrumental, el ambiente de la terraza, el revuelo y el efecto del megáfono se han generado con Sound y editado para el juego. La compilación incluye los avisos de licencia de Three.js, Anton, Bangers, Barlow, Barlow Condensed, Titan One, Fredoka y Jersey.
+Portada, retratos y viñetas ilustrados con ImageGen. La historia y los diálogos son ficticios. La viñeta de Robe es una parodia. La música instrumental, el ambiente de la terraza, el revuelo y el efecto del megáfono se han generado con Sound y editado para el juego. La compilación incluye los avisos de licencia de Three.js, Anton, Bangers, Barlow, Barlow Condensed, Titan One, Fredoka, Jersey, Kaushan Script, Alegreya Sans, Elsie Swash Caps, Federo y DynaPuff.

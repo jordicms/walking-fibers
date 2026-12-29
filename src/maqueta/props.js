@@ -143,6 +143,8 @@ const matrix = new T.Matrix4(),
 export class Shelf {
   bins = new Map()
   flats = new Map()
+  // The painted materials ask for an alpha mark on the danger lines, to keep them sharp.
+  mark = false
   constructor(scene, material) {
     this.scene = scene
     this.material = material
@@ -205,6 +207,12 @@ export class Shelf {
     mesh.scale.set(r, 1, r)
     mesh.material.color.set(tint)
     mesh.material.opacity = opacity
+    const line = this.mark && opacity > 0.8
+    mesh.material.blending = line ? T.CustomBlending : T.NormalBlending
+    if (line) {
+      mesh.material.blendSrcAlpha = T.ZeroFactor
+      mesh.material.blendDstAlpha = T.OneMinusSrcAlphaFactor
+    }
   }
   disc(x, z, r, tint, opacity) {
     this.flat('disc', () => new T.CircleGeometry(1, 48), x, z, r, 0, tint, opacity)

@@ -22,6 +22,11 @@ const licenses = await Promise.all(
     '@fontsource/fredoka',
     '@fontsource/jersey-10',
     '@fontsource/jersey-15',
+    '@fontsource/kaushan-script',
+    '@fontsource/alegreya-sans',
+    '@fontsource/elsie-swash-caps',
+    '@fontsource/federo',
+    '@fontsource/dynapuff',
   ].map(async (name) => name + '\n' + (await readFile('node_modules/' + name + '/LICENSE', 'utf8'))),
 )
 const source = await readFile('index.html', 'utf8')

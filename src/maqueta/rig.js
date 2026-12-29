@@ -74,20 +74,25 @@ let worse = 0
 
 export class Rig {
   facing = new Map()
-  constructor(world) {
+  // Other looks reuse the figures and the sun with their own light, plastic and darkroom.
+  constructor(
+    world,
+    { skin = toy, sky = '#cfe0ff', bounce = '#c79c7c', fill = 1.3, sun = '#ffe9c4', power = 2.75, from } = {},
+  ) {
     this.world = world
+    this.from = from ? new T.Vector3(...from).normalize() : sunlight
     const { renderer: r, scene } = world
     r.shadowMap.enabled = true
     r.shadowMap.type = T.PCFShadowMap
     r.localClippingEnabled = true
-    scene.add(new T.HemisphereLight('#cfe0ff', '#c79c7c', 1.3))
-    this.sun = new T.DirectionalLight('#ffe9c4', 2.75)
+    scene.add(new T.HemisphereLight(sky, bounce, fill))
+    this.sun = new T.DirectionalLight(sun, power)
     this.sun.castShadow = true
     this.sun.shadow.bias = -0.0009
     this.sun.shadow.radius = 2.4
     this.sun.shadow.intensity = 0.86
     scene.add(this.sun, this.sun.target)
-    this.shelf = new Shelf(scene, toy)
+    this.shelf = new Shelf(scene, skin)
     this.pass = new T.ShaderMaterial({
       ...lens,
       depthTest: false,
@@ -194,6 +199,7 @@ export class Rig {
     }
   }
   begin() {
+    this.staged = true
     this.shelf.begin()
     this.watch()
   }
@@ -215,6 +221,9 @@ export class Rig {
   }
   render(blur = 1) {
     const { renderer: r, scene, view, x, z, w, h, scale } = this.world
+    // The tour has no actors: put away those of the title.
+    if (this.world.stop && !this.staged) this.shelf.begin()
+    this.staged = false
     this.shelf.end()
     const span = Math.max(view.right, view.top / 0.72) * 1.05 + 7
     const box = this.sun.shadow.camera
@@ -224,8 +233,8 @@ export class Rig {
     }
     // Move the shadow map by whole texels so that the edges do not shimmer when running.
     const step = (2 * span) / this.sun.shadow.mapSize.x
-    const side = new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), sunlight).normalize(),
-      rise = new T.Vector3().crossVectors(sunlight, side)
+    const side = new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), this.from).normalize(),
+      rise = new T.Vector3().crossVectors(this.from, side)
     const p = new T.Vector3(x, 0, z)
     const i = p.dot(side),
       j = p.dot(rise)
@@ -234,13 +243,16 @@ export class Rig {
       Math.round(j / step) * step - j,
     )
     this.sun.target.position.copy(p)
-    this.sun.position.copy(p).addScaledVector(sunlight, 95)
+    this.sun.position.copy(p).addScaledVector(this.from, 95)
     const u = this.pass.uniforms
     u.metre.value = (w / (view.right - view.left)) * this.density
     u.blur.value = this.level ? 0 : 0.0085 * h * this.density * blur
     r.setRenderTarget(this.target)
     r.clear()
     r.render(scene, view)
+    this.develop(r)
+  }
+  develop(r) {
     r.setRenderTarget(null)
     this.quad.render(r)
   }

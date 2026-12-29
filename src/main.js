@@ -16,12 +16,15 @@ import { sprite } from './actors.js'
 import { look, looks, setLook } from './look.js'
 import { maqueta } from './maqueta/look.js'
 import { pixel } from './pixel/look.js'
+import { oleo } from './materia/oleo.js'
+import { trencadis } from './materia/trencadis.js'
+import { lana } from './materia/lana.js'
 import city from '../data/casco.json' with { type: 'json' }
 import { tour, stationStop } from './tour.js'
 import { west, north, east, south } from './navigation.js'
 import { seeded } from './paving.js'
 
-Object.assign(looks, { maqueta, pixel })
+Object.assign(looks, { maqueta, pixel, oleo, trencadis, lana })
 const $ = (id) => document.getElementById(id)
 function distress() {
   const c = document.createElement('canvas'),
@@ -130,6 +133,7 @@ function chooseLook(id) {
   stats.look = id
   const root = document.documentElement
   root.dataset.look = id
+  root.dataset.base = look.base ?? id
   if (look.booth) look.album ??= look.booth()
   root.style.setProperty('--faces', look.album ? 'url(' + look.album.faces + ')' : '')
   $('minimap').width = $('minimap').height = look.mini ?? 300
@@ -520,7 +524,7 @@ $('credits').onclick = () => {
   show(
     'credits',
     'Créditos',
-    '<p>Walking Fibers · Benicàssim</p><p>Ciudad adaptada de <a href="https://github.com/jordicms/gtaksim" target="_blank" rel="noopener">Brisa</a> de jordicms, siguiendo el proceso de BeniDOOM.</p><p><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap y colaboradores</a> · ODbL<br>Dirección General del Catastro · INSPIRE</p><small>Motor 3D Three.js · Anton, Bangers, Barlow, Titan One, Fredoka y Jersey · Ilustraciones con ImageGen. Música y ambientes originales con Sound. Historia y diálogos de ficción. La aparición de Robe es una parodia.</small>',
+    '<p>Walking Fibers · Benicàssim</p><p>Ciudad adaptada de <a href="https://github.com/jordicms/gtaksim" target="_blank" rel="noopener">Brisa</a> de jordicms, siguiendo el proceso de BeniDOOM.</p><p><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap y colaboradores</a> · ODbL<br>Dirección General del Catastro · INSPIRE</p><small>Motor 3D Three.js · Anton, Bangers, Barlow, Titan One, Fredoka, Jersey, Kaushan Script, Alegreya Sans, Elsie Swash Caps, Federo y DynaPuff · Ilustraciones con ImageGen. Música y ambientes originales con Sound. Historia y diálogos de ficción. La aparición de Robe es una parodia.</small>',
   )
 }
 $('how').onclick = () => {
