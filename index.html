@@ -45,6 +45,7 @@
         <button id="zone" class="cut" title="Girar cámara (Q / E)" aria-label="Girar cámara">
           <span id="street"></span><i data-icon="retry"></i>
         </button>
+        <div id="objective" hidden></div>
         <div id="message"></div>
         <button id="dash" aria-label="Impulso" title="Impulso (espacio)">
           <i data-icon="fast"></i><span>Espacio</span>
@@ -76,8 +77,16 @@
           </h1>
         </div>
         <section class="actions">
-          <button id="start" class="big"><i data-icon="play"></i>Jugar<i data-icon="fast"></i></button>
-          <button id="how" class="big secondary"><i data-icon="book"></i>Cómo jugar</button>
+          <button id="start" class="big">
+            <i data-icon="play"></i><span id="chapterTitle">Rescata a Fede</span>
+          </button>
+          <button id="roster" aria-label="Elegir personaje de la peña">
+            <span id="faces"></span><span id="rosterTitle"></span>
+          </button>
+          <div class="minor">
+            <button id="how" class="big secondary"><i data-icon="book"></i>Cómo jugar</button>
+            <button id="classic" class="big secondary"><i data-icon="skull"></i>Supervivencia</button>
+          </div>
         </section>
       </div>
       <div id="more">
@@ -85,6 +94,20 @@
         <button id="credits"><i data-icon="info"></i>Créditos</button>
       </div>
       <div id="record" hidden></div>
+    </section>
+    <section id="story" hidden aria-label="Historia">
+      <div id="panelArt" role="img"></div>
+      <div id="flock" aria-hidden="true"></div>
+      <div id="location" class="tag"></div>
+      <button id="skip">Saltar escena<i data-icon="fast"></i></button>
+      <div id="speech">
+        <div id="talking" aria-live="polite"></div>
+        <div id="steps">
+          <button id="prevLine" aria-label="Frase anterior"><i data-icon="left"></i></button>
+          <span id="count"></span>
+          <button id="advance" class="big"><span id="actionText"></span><i data-icon="right"></i></button>
+        </div>
+      </div>
     </section>
     <div id="tools">
       <button id="sound" class="square" title="Sonido (V)" aria-label="Sonido">

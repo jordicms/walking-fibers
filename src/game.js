@@ -35,6 +35,11 @@ export const clock = (t) =>
   [Math.floor(t / 60), Math.floor(t % 60)].map((n) => String(n).padStart(2, '0')).join(':')
 
 export class Game {
+  duration = duration
+  waves = waves
+  upgrades = upgrades
+  maxMobs = 92
+  dashTime = 3
   flow = new Flow()
   state = 'playing'
   t = 0
@@ -81,15 +86,16 @@ export class Game {
   effect(type, p, life, details = {}) {
     this.fx.push({ type, x: p.x, z: p.z, at: this.t, life, ...details })
   }
-  spawn(kind) {
+  spawn(kind, position) {
     const choices = this.flow.spawns
     if (!choices.length) return
     const base = enemies[kind]
-    let p
-    for (let i = 0; i < 8; i++) {
-      p = center(choices[Math.floor(this.random() * choices.length)])
-      if (this.mobs.every((m) => distance(p, m) > 1.65)) break
-    }
+    let p = position
+    if (!p)
+      for (let i = 0; i < 8; i++) {
+        p = center(choices[Math.floor(this.random() * choices.length)])
+        if (this.mobs.every((m) => distance(p, m) > 1.65)) break
+      }
     const hp = base.hp * (1 + 0.18 * this.wave)
     this.mobs.push({
       ...p,
@@ -140,7 +146,7 @@ export class Game {
     this.choices = []
     this.state = 'playing'
     this.hurtEnd = this.t + 0.6
-    this.notice(upgrades[id][0] + ' · Nv. ' + this.ranks[id], 1.4)
+    this.notice(this.upgrades[id][0] + ' · Nv. ' + this.ranks[id], 1.4)
   }
   loot(dt) {
     const p = this.hero
@@ -150,7 +156,7 @@ export class Game {
       this.route = []
     }
     for (const s of this.sites) {
-      if (!s.used && distance(s, p) < 2.2 && clear(p, s)) {
+      if (!s.used && distance(s, p) < (s.radius ?? 2.2) && clear(p, s)) {
         s.used = true
         if (this.guide?.target === s) {
           this.guide = null
@@ -182,11 +188,13 @@ export class Game {
       this.need += 3
       this.state = 'upgrade'
       const available = Object.keys(upgrades).filter((k) => this.ranks[k] < (caps[k] ?? Infinity))
+      if (this.hero.look && available.includes('fan'))
+        this.choices.push(available.splice(available.indexOf('fan'), 1)[0])
       while (this.choices.length < 3)
         this.choices.push(available.splice(Math.floor(this.random() * available.length), 1)[0])
     }
   }
-  attack() {
+  primary() {
     const p = this.hero,
       r = this.ranks
     if (this.t >= this.nextHit) {
@@ -212,6 +220,11 @@ export class Game {
         }
       }
     }
+  }
+  attack(dt) {
+    this.primary(dt)
+    const p = this.hero,
+      r = this.ranks
     if (r.sub && this.t >= this.nextPulse) {
       this.effect('pulse', p, 0.44, { r: 6 })
       for (const m of this.mobs) if (distance(p, m) < 6 && clear(p, m)) this.hit(m, 24 * r.sub, 1.3)
@@ -289,19 +302,19 @@ export class Game {
   }
   step(dt, dx = 0, dz = 0, dash = false) {
     if (this.state !== 'playing') return
-    this.t = Math.min(duration, this.t + dt)
-    if (this.t >= duration) {
-      this.state = 'won'
+    this.t = Math.min(this.duration, this.t + dt)
+    if (this.t >= this.duration) {
+      this.state = this.hero.look ? 'lost' : 'won'
       return
     }
     const p = this.hero
     this.fx = this.fx.filter((f) => this.t - f.at < f.life)
     p.moving = dx !== 0 || dz !== 0
-    if (p.moving && this.nextHit - this.t < 0.46) p.dir = Math.atan2(dz, dx)
+    if (p.moving && (p.look || this.nextHit - this.t < 0.46)) p.dir = Math.atan2(dz, dx)
     if (dash && this.nextDash <= this.t) {
       this.dashAngle = p.moving ? Math.atan2(dz, dx) : p.dir
       this.dashEnd = this.t + 0.22
-      this.dashCD = 3 - 0.45 * this.ranks.shoes
+      this.dashCD = this.dashTime - 0.45 * this.ranks.shoes
       this.nextDash = this.t + this.dashCD
     }
     if (this.t < this.dashEnd) {
@@ -316,12 +329,12 @@ export class Game {
       if (this.guide) this.route = this.guide.path(p)
       this.nextFlow = this.t + 0.23
     }
-    if (waves[this.wave + 1]?.[0] <= this.t) {
+    if (this.waves[this.wave + 1]?.[0] <= this.t) {
       this.wave++
-      this.notice(waves[this.wave][1])
+      this.notice(this.waves[this.wave][1])
       this.spawn(['fiber', 'roto', 'corb', 'tren', 'boss'][this.wave])
     }
-    if (this.t >= this.nextSpawn && this.mobs.length < 92) {
+    if (this.t >= this.nextSpawn && this.mobs.length < this.maxMobs) {
       const roll = this.random()
       const kind =
         roll < 0.15 && this.wave >= 3
@@ -334,7 +347,7 @@ export class Game {
       this.spawn(kind)
       this.nextSpawn = this.t + 1 / (1.32 + this.t * 0.017)
     }
-    this.attack()
+    this.attack(dt)
     this.pursue(dt)
     if (this.state === 'playing') this.loot(dt)
   }

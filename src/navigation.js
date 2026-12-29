@@ -1,4 +1,5 @@
 import city from '../data/casco.json' with { type: 'json' }
+import { footprint } from './locations.js'
 export const start = { x: -918.5, z: -248.5 }
 export const [west, north, east, south] = city.bounds
 const scale = 2,
@@ -17,7 +18,7 @@ export const walkable = (x, z) => x > west && x < east && z > north && z < south
 // Expand masonry by one cell for shoulders, then remove disconnected courtyards.
 function streets() {
   const solid = new Uint8Array(size)
-  for (const { p, holes = [] } of [...city.blocks, ...city.cars]) {
+  for (const { p, holes = [] } of [...city.blocks, ...city.cars, footprint]) {
     const rows = p.map((v) => (v[1] - north) * scale)
     for (
       let row = Math.max(0, Math.floor(Math.min(...rows)));
@@ -179,30 +180,36 @@ export class Flow {
   }
 }
 
-// Route to a selected venue. A reverse distance field is computed only when
-// the destination changes, so a wrong turn or a dash never invalidates it.
+// Grow the reverse search only as far as the player. Keep the frontier for
+// wrong turns. Changing objectives reuses the grid and clears only visited cells.
 export class Guide {
+  queue = []
+  dist = new Uint16Array(size)
   constructor(target) {
+    this.retarget(target)
+  }
+  retarget(target) {
     this.target = target
-    this.dist = new Uint16Array(size)
-    const queue = new Int32Array(size)
+    for (const i of this.queue) this.dist[i] = 0
     const goal = cell(target.x, target.z)
     this.dist[goal] = 1
-    queue[0] = goal
-    let n = 1
-    for (let i = 0; i < n; i++) {
-      const u = queue[i]
-      for (const d of neighbors) {
-        const j = u + d
-        if (ground[j] === 1 && !this.dist[j]) {
-          this.dist[j] = this.dist[u] + 1
-          queue[n++] = j
-        }
-      }
-    }
+    this.queue.length = 0
+    this.queue.push(goal)
+    this.cursor = 0
   }
   path(from) {
     let u = cell(from.x, from.z)
+    const { queue, dist } = this
+    while (!dist[u] && this.cursor < queue.length) {
+      const v = queue[this.cursor++]
+      for (const d of neighbors) {
+        const j = v + d
+        if (ground[j] === 1 && !dist[j]) {
+          dist[j] = dist[v] + 1
+          queue.push(j)
+        }
+      }
+    }
     if (!this.dist[u]) return []
     const result = [from]
     let last = from

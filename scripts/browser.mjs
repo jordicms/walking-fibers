@@ -81,12 +81,36 @@ try {
   await page.waitForFunction(() => Number(document.getElementById('ko').textContent) > 0)
   await page.keyboard.press('p')
   await page.click('#abandon')
+  await page.click('#roster')
+  await view(page, 'crew')
+  assert.equal(await page.locator('#grid .locked').count(), 8)
+  await page.click('[data-hero="nico"]')
+  assert.match(await page.textContent('.condition'), /barca/)
+  assert.equal(await page.locator('#pick').count(), 0)
+  await page.click('[data-hero="tu"]')
+  await page.click('#pick')
   await page.click('#start')
+  await view(page, 'story')
+  assert.match(await page.textContent('#talking'), /tercios/)
+  await page.keyboard.press('ArrowRight')
+  assert.match(await page.textContent('#talking'), /Torresport/)
+  await page.click('#advance')
+  assert.equal(await page.getAttribute('#story', 'data-scene'), 'panic')
+  await page.click('#prevLine')
+  await page.click('#skip')
   await view(page, 'playing')
+  assert.equal(await page.textContent('#street'), 'El Campanar')
+  assert.match(await page.textContent('#objective'), /El Corb/)
+  await page.click('#mapKey')
+  assert.equal(await page.locator('.stop').count(), 0)
+  await page.keyboard.press('Escape')
   assert.equal(await page.textContent('#hp'), '100')
+  await page.goto('http://127.0.0.1:' + server.address().port + '/walking-fibers/?tour=1#concierto')
+  await view(page, 'tour')
+  assert.match(await page.textContent('#tourName'), /escenario/)
   await page.close()
   console.log(
-    'Escritorio · Paseo 3D, enlaces directos, estación, giro, WebGL 2, ruta por subdirectorio, guía, impulso, pausa, audio y reinicio',
+    'Escritorio · La peña, viñetas, El Campanar, Paseo 3D, enlaces directos, estación, giro, WebGL 2, ruta por subdirectorio, guía, impulso, pausa, audio y reinicio',
   )
 
   const phone = await setup({
@@ -109,7 +133,20 @@ try {
   await phone.tap('#credits')
   await view(phone, 'credits')
   await phone.tap('#close')
+  await phone.tap('#roster')
+  await phone.tap('[data-hero="fede"]')
+  assert.match(await phone.textContent('.condition'), /El Corb/)
+  await phone.tap('#close')
   await phone.tap('#start')
+  await view(phone, 'story')
+  await phone.tap('#advance')
+  await phone.tap('#skip')
+  await view(phone, 'playing')
+  assert.equal(await phone.textContent('#street'), 'El Campanar')
+  await phone.tap('#pause')
+  assert.equal(await phone.getAttribute('#light', 'aria-pressed'), 'true')
+  await phone.tap('#abandon')
+  await phone.tap('#classic')
   await view(phone, 'playing')
   const session = await phone.context().newCDPSession(phone)
   const touch = async (type, x, y) =>
@@ -146,7 +183,7 @@ try {
   assert.deepEqual(requests, [])
   assert.deepEqual(errors, [])
   console.log(
-    'Móvil sin red · Paseo 3D, giro, HTML autocontenido, joystick, movimiento hasta Bayer, mapa y rotación',
+    'Móvil sin red · Capítulo 1, supervivencia, Paseo 3D, giro, HTML autocontenido, joystick, movimiento hasta Bayer, mapa y rotación',
   )
 } finally {
   await browser.close()

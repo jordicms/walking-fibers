@@ -1,4 +1,8 @@
-import { Game, clock, upgrades, waves, stamp } from './game.js'
+import { Chapter } from './chapter.js'
+import { crew, ids, finishRun } from './crew.js'
+import { opening, concert, portrait } from './story.js'
+import { campanar, corb } from './locations.js'
+import { Game, clock, distance, stamp } from './game.js'
 import { World, worldVector } from './world.js'
 import { drawGame, drawMap } from './comic.js'
 import { icon } from './icons.js'
@@ -33,10 +37,23 @@ function distress() {
 distress()
 
 const saveKey = 'walking-fibers-v1'
-const stats = { total: 0, best: 0, audio: true, light: matchMedia('(pointer:coarse)').matches }
+const stats = {
+  selected: 'tu',
+  unlocked: ['tu'],
+  winners: [],
+  rescues: 0,
+  total: 0,
+  best: 0,
+  audio: true,
+  light: matchMedia('(pointer:coarse)').matches,
+}
 try {
   Object.assign(stats, JSON.parse(localStorage.getItem(saveKey) ?? '{}'))
 } catch {}
+for (const key of ['unlocked', 'winners'])
+  stats[key] = ids.filter((id) => Array.isArray(stats[key]) && stats[key].includes(id))
+if (!stats.unlocked.includes('tu')) stats.unlocked.unshift('tu')
+if (!stats.unlocked.includes(stats.selected)) stats.selected = 'tu'
 function save() {
   try {
     localStorage.setItem(saveKey, JSON.stringify(stats))
@@ -51,13 +68,13 @@ function soundEffects(time) {
   const effect = game.fx.find(
     (f) =>
       f.at >= time &&
-      ['damage', 'pulse', 'cone', 'trail'].includes(f.type) &&
+      ['damage', 'pulse', 'cone', 'trail', 'shot'].includes(f.type) &&
       (f.type !== 'trail' || game.dashEnd - f.at > 0.21),
   )
   if (!effect) return
   cue.currentTime = 0
-  cue.playbackRate = { damage: 0.56, pulse: 0.72, cone: 1, trail: 1.55 }[effect.type]
-  cue.volume = effect.type === 'cone' ? 0.24 : 0.42
+  cue.playbackRate = { damage: 0.56, pulse: 0.72, cone: 1, trail: 1.55, shot: 1.75 }[effect.type]
+  cue.volume = effect.type === 'shot' ? 0.12 : effect.type === 'cone' ? 0.24 : 0.42
   cue.play().catch(() => {})
 }
 function syncAudio() {
@@ -104,9 +121,10 @@ function show(next, title = '', content = '', style = '') {
   view = next
   document.body.dataset.view = view
   const walking = view === 'tour'
-  $('menu').hidden = !!game || walking
+  $('story').hidden = view !== 'story'
+  $('menu').hidden = !!game || walking || view === 'story'
   $('play').hidden = !game && !walking
-  $('hud').hidden = walking
+  $('hud').hidden = walking || view === 'story'
   $('tour').hidden = !walking
   $('shade').hidden = !title
   resetInput()
@@ -173,6 +191,7 @@ function menu() {
     tourHash()
   }
   game = null
+  faces()
   music.currentTime = 0
   $('record').hidden = !stats.total
   $('record').innerHTML = icon('skull') + ' Récord · ' + stats.best + ' bajas'
@@ -182,26 +201,232 @@ function startGame() {
   const origin = view === 'tour' ? tour[visiting].spawn : undefined
   if (origin) tourHash()
   game = new Game(stats.total, Math.random, origin)
+  launch(origin ? tour[visiting].a : undefined)
+}
+function launch(angle) {
   show('playing')
+  $('objective').hidden = !game.phase
   world ??= new World($('city'), $('overlay'), stats.light)
-  world.orient(origin ? tour[visiting].a : undefined)
+  world.orient(angle)
   world.resize()
   updateAt = 0
   paint()
   prevTime = performance.now()
 }
-$('start').onclick = startGame
+function faces() {
+  $('faces').innerHTML = ids
+    .map(
+      (id) =>
+        '<span class="' +
+        (id === stats.selected ? 'selected' : '') +
+        '">' +
+        portrait(id, !stats.unlocked.includes(id)) +
+        '</span>',
+    )
+    .join('')
+  $('rosterTitle').innerHTML =
+    'La peña · ' + stats.unlocked.length + '/9 <b>' + crew[stats.selected].name + icon('right') + '</b>'
+  $('chapterTitle').textContent = stats.selected === 'fede' ? 'Vuelve al Corb' : 'Rescata a Fede'
+}
+function selectCrew(id) {
+  const grid = ids
+    .map(
+      (k) =>
+        '<button data-hero="' +
+        k +
+        '" class="' +
+        (id === k ? 'active' : '') +
+        '" aria-label="' +
+        crew[k].name +
+        (stats.unlocked.includes(k) ? '' : ' · bloqueado') +
+        '" aria-pressed="' +
+        (id === k) +
+        '">' +
+        portrait(k, !stats.unlocked.includes(k)) +
+        '<b>' +
+        crew[k].name.split(' ·')[0] +
+        '</b></button>',
+    )
+    .join('')
+  const h = crew[id],
+    available = stats.unlocked.includes(id)
+  show(
+    'crew',
+    'La peña',
+    '<div class="crewBody"><div id="grid">' +
+      grid +
+      '</div><div class="profile"><strong>' +
+      h.name +
+      '</strong><p>' +
+      h.bio +
+      '</p><h3>' +
+      icon(h.icon) +
+      h.weapon +
+      '</h3><p>' +
+      h.aim +
+      '</p><p><b>Mejora</b> · ' +
+      h.boost +
+      '</p>' +
+      (available
+        ? btn('pick', 'Elegir', 'play')
+        : '<div class="condition">' + icon('lock') + h.unlock + '</div>') +
+      '</div></div>',
+    'crewPanel',
+  )
+  for (const button of document.querySelectorAll('[data-hero]')) {
+    button.onclick = () => selectCrew(button.dataset.hero)
+    if (button.dataset.hero === id) button.focus({ preventScroll: true })
+  }
+  if (available)
+    $('pick').onclick = () => {
+      stats.selected = id
+      save()
+      menu()
+    }
+}
+$('roster').onclick = () => selectCrew(stats.selected)
+let lines = [],
+  pageNumber = 0,
+  finale = false
+function story(atCorb = false) {
+  finale = atCorb
+  lines = finale ? concert(game.hero.look) : opening(stats.selected, matchMedia('(pointer:coarse)').matches)
+  pageNumber = 0
+  show('story')
+  $('location').textContent = finale
+    ? 'El Corb · Parodia ficticia'
+    : 'Cap. 01  /  El Campanar · Viernes, 19:42'
+  readLine()
+}
+function readLine() {
+  const [id, text] = lines[pageNumber]
+  const mood = finale ? 'corb' : pageNumber >= 2 ? 'panic' : 'terrace'
+  $('story').dataset.scene = mood
+  $('panelArt').setAttribute(
+    'aria-label',
+    {
+      corb: 'Viñeta de humor. Robe zombi enseña los bolsillos vacíos frente a los altavoces de El Corb.',
+      panic: 'La terraza se vacía, vuelan las palomas y la gente echa a correr.',
+      terrace: 'Las familias toman algo en las mesas de El Campanar mientras los niños juegan.',
+    }[mood],
+  )
+  const h = crew[id]
+  $('talking').innerHTML =
+    (h ? portrait(id) : '') + '<div><b>' + (h?.name ?? id) + '</b><p>' + text + '</p></div>'
+  $('prevLine').disabled = !pageNumber
+  $('count').textContent = pageNumber + 1 + ' / ' + lines.length
+  $('actionText').textContent =
+    pageNumber + 1 < lines.length ? 'Siguiente' : finale ? '¡Al ataque!' : '¡A por ellos!'
+  if (mood === 'panic' && !$('flock').childElementCount) {
+    $('flock').innerHTML = Array.from(
+      { length: 12 },
+      (_, i) =>
+        '<i style="left:' +
+        (17 + i * 5) +
+        '%;top:' +
+        (47 + (i % 4) * 6) +
+        '%;animation-delay:' +
+        0.055 * i +
+        's"></i>',
+    ).join('')
+  } else if (mood !== 'panic') $('flock').replaceChildren()
+}
+function finishScene() {
+  if (view !== 'story') return
+  if (!finale) return playChapter()
+  game.beginConcert()
+  updateAt = 0
+  resume()
+  paint()
+}
+function nextLine() {
+  if (pageNumber + 1 === lines.length) return finishScene()
+  pageNumber++
+  readLine()
+}
+function previousLine() {
+  if (pageNumber > 0) {
+    pageNumber--
+    readLine()
+  }
+}
+$('advance').onclick = nextLine
+$('prevLine').onclick = previousLine
+$('panelArt').onclick = nextLine
+$('talking').onclick = nextLine
+$('skip').onclick = finishScene
+function playChapter() {
+  game = new Chapter(stats.selected, stats.total)
+  launch(-1.28)
+}
+function chapterResult() {
+  const earned = finishRun(stats, game)
+  save()
+  const win = game.state === 'won',
+    asFede = game.hero.look === 'fede'
+  const title = win
+    ? asFede
+      ? '¡A salvo los dos!'
+      : '¡Fede a salvo!'
+    : game.t >= game.duration
+      ? 'Se acabó el tiempo'
+      : 'Te han pillado'
+  show(
+    game.state,
+    title,
+    '<span class="eyebrow">' +
+      clock(game.t) +
+      ' · ' +
+      game.kills +
+      ' bajas · Nivel ' +
+      game.level +
+      '</span>' +
+      (win
+        ? '<div class="quip">' +
+          portrait('fede') +
+          '<p>«Che, ¿volvemos al Campanar? Me dejé el tercio a medias.»</p></div>'
+        : '<p>' +
+          game.goal +
+          '. ' +
+          (game.phase === 'street'
+            ? 'Pisa las estrellas para curarte y subir de nivel.'
+            : 'Esquiva con el impulso cuando se llene el círculo rojo.') +
+          '</p>') +
+      (earned.length
+        ? '<div class="rewards"><strong>Se unen a la peña</strong>' +
+          earned.map((id) => '<span>' + portrait(id) + crew[id].name + '</span>').join('') +
+          '</div>'
+        : '') +
+      '<div class="again">' +
+      (win && !asFede ? btn('fedeRun', 'Jugar con Fede', 'play') : '') +
+      btn('retry', win ? 'Jugar otra vez' : 'Reintentar', 'retry', win) +
+      btn('home', 'Menú', 'exit', true) +
+      '</div>',
+    'result',
+  )
+  if ($('fedeRun'))
+    $('fedeRun').onclick = () => {
+      stats.selected = 'fede'
+      save()
+      playChapter()
+    }
+  $('retry').onclick = playChapter
+  $('home').onclick = menu
+}
+
+$('start').onclick = () => story()
+$('classic').onclick = startGame
 $('credits').onclick = () => {
   show(
     'credits',
     'Créditos',
-    '<p>Walking Fibers · Benicàssim</p><p>Ciudad adaptada de <a href="https://github.com/jordicms/gtaksim" target="_blank" rel="noopener">Brisa</a> de jordicms, siguiendo el proceso de BeniDOOM.</p><p><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap y colaboradores</a> · ODbL<br>Dirección General del Catastro · INSPIRE</p><small>Motor 3D Three.js · Anton, Bangers y Barlow · Portada con ImageGen y música original con Sound. Los personajes son ficticios.</small>',
+    '<p>Walking Fibers · Benicàssim</p><p>Ciudad adaptada de <a href="https://github.com/jordicms/gtaksim" target="_blank" rel="noopener">Brisa</a> de jordicms, siguiendo el proceso de BeniDOOM.</p><p><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap y colaboradores</a> · ODbL<br>Dirección General del Catastro · INSPIRE</p><small>Motor 3D Three.js · Anton, Bangers y Barlow · Ilustraciones con ImageGen y música original con Sound. Historia y diálogos de ficción. La aparición de Robe es una parodia.</small>',
   )
 }
 $('how').onclick = () => {
   const touch = matchMedia('(pointer:coarse)').matches
   const tips = [
-    ['horn', 'El megáfono dispara solo al zombi más cercano. Busca grupos para acertar a varios.'],
+    ['horn', 'El arma ataca sola. ' + crew[stats.selected].aim],
     [
       'shoe',
       touch
@@ -218,18 +443,18 @@ $('how').onclick = () => {
     [
       'map',
       (touch ? 'Toca el radar' : 'Abre el mapa con M') +
-        '. Las cuatro paradas amarillas dan vida y un nivel.',
+        '. Sigue la línea amarilla. Pisa las estrellas para curarte y subir de nivel.',
     ],
   ]
   show(
     'how',
     'Cómo jugar',
-    '<strong>Sobrevive 3 minutos en Benicàssim.</strong><div class="instructions">' +
+    '<strong>Capítulo 1 · De El Campanar a El Corb</strong><div class="instructions">' +
       tips.map(([id, text]) => '<p>' + icon(id) + text + '</p>').join('') +
       '</div>' +
-      btn('go', 'Jugar', 'play'),
+      btn('go', 'Jugar capítulo 1', 'play'),
   )
-  $('go').onclick = startGame
+  $('go').onclick = () => story()
   $('panel').insertAdjacentHTML('beforeend', btn('horde', 'Conoce a la horda', 'skull', true))
   $('horde').onclick = bestiary
 }
@@ -258,7 +483,7 @@ function bestiary() {
         )
         .join('') +
       '</div>' +
-      btn('go', 'Jugar', 'play'),
+      btn('go', 'Supervivencia · 3 min', 'play'),
   )
   for (const [id] of cast)
     $('art-' + id)
@@ -276,10 +501,13 @@ function pause() {
     'paused',
     'Pausa',
     '<p>' +
-      waves[game.wave][1] +
+      (game.phase ? game.goal : game.waves[game.wave][1]) +
       ' · ' +
       clock(game.t) +
-      ' / 03:00</p>' +
+      ' / ' +
+      clock(game.duration) +
+      '</p>' +
+      (game.phase ? '<small>' + game.weapon.weapon + ' · ' + game.weapon.aim + '</small>' : '') +
       btn('resume', 'Continuar', 'play') +
       btn('inspect', 'Ver mapa', 'map', true) +
       btn('light', 'Modo ligero · ' + (stats.light ? 'Sí' : 'No'), 'bolt', true) +
@@ -301,7 +529,7 @@ function pause() {
 function map() {
   if (view === 'map') return resume()
   if (!['playing', 'paused'].includes(view)) return
-  const destinations = [...game.sites, stationStop]
+  const destinations = game.phase ? [] : [...game.sites, stationStop]
   const stops = destinations
     .map((s, i) =>
       s.used
@@ -321,9 +549,11 @@ function map() {
           '%"></button>',
     )
     .join('')
-  const tip = game.sites.every((s) => s.used)
-    ? '¡Has visitado las cuatro paradas!'
-    : 'Marca una parada o la estación azul. Desliza el plano para explorar.'
+  const tip = game.phase
+    ? game.goal + ' · La línea amarilla marca la ruta del rescate.'
+    : game.sites.every((s) => s.used)
+      ? '¡Has visitado las cuatro paradas!'
+      : 'Marca una parada o la estación azul. Desliza el plano para explorar.'
   show(
     'map',
     'Benicàssim',
@@ -353,11 +583,12 @@ function map() {
   })
 }
 function back() {
+  if (view === 'story') return finale ? finishScene() : menu()
   if (view === 'tour') return menu()
   if (view === 'playing') return pause()
   if (['paused', 'map'].includes(view)) return resume()
   if (view === 'bestiary') return $('how').click()
-  if (['how', 'credits', 'won', 'lost'].includes(view)) menu()
+  if (['how', 'crew', 'credits', 'won', 'lost'].includes(view)) menu()
 }
 $('pause').onclick = pause
 $('zone').onclick = () => {
@@ -366,7 +597,7 @@ $('zone').onclick = () => {
 $('mapKey').onclick = $('radar').onclick = map
 function upgrade() {
   const buttons = game.choices.map((key, i) => {
-    const [label, glyph, body] = upgrades[key]
+    const [label, glyph, body] = game.upgrades[key]
     return (
       '<button class="choice" data-choice="' +
       i +
@@ -398,6 +629,7 @@ function upgrade() {
 function end() {
   stats.total += game.kills
   stats.best = Math.max(stats.best, game.kills)
+  if (game.phase) return chapterResult()
   save()
   const rank = stamp(stats.total)
   const unlock =
@@ -451,8 +683,15 @@ function paint() {
   if (game.t >= updateAt) {
     updateAt = game.t + 0.1
     drawMap($('minimap'), game)
-    $('street').textContent = zone(game.hero)
-    $('timer').textContent = clock(game.t)
+    $('street').textContent =
+      game.phase && distance(game.hero, campanar) < 9
+        ? 'El Campanar'
+        : game.phase && distance(game.hero, corb) < 18
+          ? 'El Corb'
+          : zone(game.hero)
+    if (game.phase)
+      $('objective').textContent = game.goal + (game.phase !== 'concert' ? ' · ' + game.remaining + ' m' : '')
+    $('timer').textContent = clock(game.phase ? Math.ceil(game.duration - game.t) : game.t)
     $('ko').textContent = game.kills
     $('hp').textContent = game.hero.hp
     $('health').style.width = (100 * game.hero.hp) / game.maxHealth + '%'
@@ -477,6 +716,15 @@ window.addEventListener('keydown', (e) => {
     back()
     return
   }
+  if (view === 'story') {
+    if (['Enter', 'Space'].includes(code) && document.activeElement?.tagName === 'BUTTON') return
+    if (['Enter', 'Space', 'ArrowRight', 'ArrowLeft'].includes(code)) {
+      e.preventDefault()
+      if (code === 'ArrowLeft') previousLine()
+      else nextLine()
+    }
+    return
+  }
   if (view === 'tour') {
     if (code === 'ArrowLeft') visit(visiting - 1)
     if (code === 'ArrowRight') visit(visiting + 1)
@@ -488,7 +736,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (view === 'map' && /^Digit[12345]$/.test(code)) $('stop' + (Number(e.key) - 1))?.click()
   if (view === 'menu' && code === 'Enter' && document.activeElement === document.body) {
-    startGame()
+    story()
     return
   }
   if (view === 'upgrade' && /^Digit[123]$/.test(code)) {
@@ -563,6 +811,7 @@ function loop(now) {
     }
     soundEffects(before)
     paint()
+    if (game.state === 'scene') story(true)
     if (game.state === 'upgrade') upgrade()
     if (game.state === 'won' || game.state === 'lost') end()
   }

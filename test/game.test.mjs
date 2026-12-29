@@ -173,8 +173,8 @@ test('Un coche detiene el impulso y el disparo, pero la horda puede rodearlo', (
   for (let i = 1; i < path.length; i++) assert.ok(clear(path[i - 1], path[i]))
 })
 
-test('Las nueve vistas permiten empezar en la calle y la estación está conectada con la plaza', () => {
-  assert.equal(new Set(tour.map((t) => t.id)).size, 9)
+test('Las diez vistas permiten empezar en la calle y la estación está conectada con la plaza', () => {
+  assert.equal(new Set(tour.map((t) => t.id)).size, 10)
   const back = new Guide(start)
   for (const { id, spawn } of tour) {
     const g = new Game(0, seeded(10), spawn)

@@ -1,0 +1,13 @@
+export const campanar = { x: -908.25, z: -233.25, name: 'El Campanar' }
+export const corb = { x: -852.25, z: -175.25, name: 'El Corb' }
+export const rescue = { x: -852.25, z: -163.25 }
+export const stage = { x: -845.5, z: -167, width: 12, depth: 4 }
+export const footprint = {
+  p: [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ].map(([i, j]) => [stage.x + (i * stage.depth) / 2, stage.z + (j * stage.width) / 2]),
+}
+export const amps = [-1, 1].map((side) => ({ x: stage.x - 3, z: stage.z + side * 4.5, name: 'Altavoz' }))

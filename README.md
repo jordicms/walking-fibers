@@ -2,9 +2,33 @@
 
 **[Jugar en el navegador](https://jordicms.github.io/walking-fibers/)** · [Paseo 3D por Benicàssim](https://jordicms.github.io/walking-fibers/#teatre)
 
-La última canción ya ha sonado y la Plaça de la Constitució sigue llena. Te quedan **tres minutos hasta el amanecer**, un megáfono y todo el casco de Benicàssim para salir por piernas.
+Es viernes en El Campanar. Fede ha pedido tercios para todos, los niños juegan junto a la terraza y en la mesa de al lado los fibers ya han empezado a comerse a la gente.
 
-![Una partida en la Plaça de la Constitució, entre el Teatre Municipal Francesc Tàrrega y la cúpula de Sant Tomàs](docs/plaza.jpg)
+## Capítulo 1 · Rescata a Fede
+
+Pulsa **Rescata a Fede** para empezar. Las viñetas avanzan al tocar la imagen o pulsar la flecha derecha. Puedes volver atrás con la izquierda o saltar la escena. El reloj se detiene durante los diálogos y al elegir mejoras.
+
+Tienes **2 minutos y medio** para llegar a El Corb, cortar el bis y sacar de allí a Fede. Sigue la línea amarilla desde El Campanar. Las dos estrellas dan un nivel y recuperan hasta 35 de vida. Los zombis también sueltan pulseras de experiencia.
+
+En el [escenario de El Corb](https://jordicms.github.io/walking-fibers/#concierto), rompe ambos altavoces con tu arma, sal de los círculos rojos antes del golpe de bajo y corre al encuentro de tu amigo. Si repites el capítulo con Fede, te toca rescatar al de la camisa gris.
+
+### La peña
+
+Abre el selector de la portada para ver las armas y los retos de los nueve personajes. Los retratos en sombra se iluminan al conseguirlos. Las mejoras del arma duran una partida. Los rescates, los personajes y los récords se guardan en el navegador y en el dispositivo donde juegas.
+
+| Personaje | Ataque inicial | Cómo se une |
+| --- | --- | --- |
+| Tú | Píxeles teledirigidos que perforan | Desde el principio |
+| Fede | Un balón que rebota entre los enemigos | Rescátalo en El Corb |
+| David, el Guapi | Disparo frontal de alto daño e impulso rápido | Gana en menos de un minuto |
+| Rafa | Grito en abanico con empujón | Gana con al menos 30 bajas |
+| Nico | Arpón que atraviesa y tira de los enemigos | Reservado para el futuro capítulo de la playa |
+| Migue | Piezas explosivas a la espalda | Gana tras mejorar dos veces el arma inicial |
+| Javier | Una pizza que corta a la ida y a la vuelta | Gana con dos personajes distintos |
+| Carlos | Descarga eléctrica en cadena | Gana con dos vinilos en órbita |
+| Pepe | Naranjas explosivas contra el grupo más lejano | Gana tres veces |
+
+En el móvil, **Modo ligero** viene activado en pantallas táctiles. Puedes cambiarlo desde **Pausa**. El modo reduce la resolución de la ciudad y reutiliza el último dibujo de las calles durante los desplazamientos cortos.
 
 ## Jugar en local
 
@@ -24,7 +48,7 @@ Para jugar sin servidor, `npm run build` genera **dist/index.html**. Puedes camb
 | Moverse | WASD o flechas | Arrastra desde cualquier punto de la calle |
 | Esquivar | Espacio | Doble flecha amarilla |
 | Plano | M | Toca el radar o el mapa |
-| Marcar ruta | 1 a 4 para las paradas y 5 para la estación | Desliza el plano y toca el destino |
+| Marcar ruta en Supervivencia | 1 a 4 para las paradas y 5 para la estación | Desliza el plano y toca el destino |
 | Girar la cámara 90° | Q o E | Toca el nombre de la calle |
 | Cambiar de vista en Paseo 3D | Flechas izquierda y derecha | Botones de flecha |
 | Elegir mejora | 1, 2 o 3 | Toca la carta |
@@ -33,7 +57,7 @@ Para jugar sin servidor, `npm run build` genera **dist/index.html**. Puedes camb
 
 ## Paseo 3D
 
-Desde la portada, pulsa **Paseo 3D** para recorrer nueve lugares sin zombis. Con **Jugar aquí** empiezas en la calle, mirando hacia la fachada elegida. La cámara recupera la inclinación cenital para el combate. Con **Jugar** en la portada siempre sales desde la plaza.
+Desde la portada, pulsa **Paseo 3D** para recorrer diez lugares sin zombis. Con **Jugar aquí** empiezas una partida de Supervivencia en la calle, mirando hacia la fachada elegida. La cámara recupera la inclinación cenital para el combate. Con **Supervivencia** en la portada siempre sales desde la plaza.
 
 | El teatro frente a la plaza | El mural de los comerciantes |
 | --- | --- |
@@ -41,9 +65,11 @@ Desde la portada, pulsa **Paseo 3D** para recorrer nueve lugares sin zombis. Con
 | **Una partida en Bayer** | **Estación de Benicàssim** |
 | ![El megáfono frente a Bonita mía y Denny’s Bar, con dos coches aparcados](docs/bayer.jpg) | ![Acceso a la estación actual, con el ventanal en arco, la marquesina y las vías](docs/estacio.jpg) |
 
-En un servidor puedes compartir una vista añadiendo al enlace `#teatre`, `#mural`, `#bayer`, `#rosa`, `#corb`, `#moll`, `#tren`, `#ajuntament` o `#estacio`. El Moll del Raïm pertenece a la antigua estación. La estación ferroviaria actual queda al oeste y se distingue en azul en el plano.
+En un servidor puedes compartir una vista añadiendo al enlace `#teatre`, `#mural`, `#bayer`, `#rosa`, `#corb`, `#concierto`, `#moll`, `#tren`, `#ajuntament` o `#estacio`. El Moll del Raïm pertenece a la antigua estación. La estación ferroviaria actual queda al oeste y se distingue en azul en el plano.
 
-## Una noche en el casco
+## Supervivencia · Una noche en el casco
+
+![Una partida en la Plaça de la Constitució, entre el Teatre Municipal Francesc Tàrrega y la cúpula de Sant Tomàs](docs/plaza.jpg)
 
 El megáfono apunta solo al zombi más cercano que tengas a la vista. Atrae a varios a la misma calle y deja que una sola onda los alcance. Recoge las pulseras turquesa para subir de nivel. Puedes combinar ocho mejoras, entre ellas vinilos que giran a tu alrededor y una descarga de graves.
 
@@ -63,6 +89,7 @@ El mapa viene de [Brisa · Benicàssim, revisión 429faae](https://github.com/jo
 - [src/world.js](src/world.js), [src/geometry.js](src/geometry.js) y [src/paving.js](src/paving.js) dibujan la escena ortográfica en Three.js. Se nivela el suelo y se reinterpretan las fachadas, las cubiertas, el color y los toldos. Los edificios que estorban a la cámara bajan de altura. Las terrazas, palmeras y bancos son decorativos. Sin WebGL 2 se utiliza un plano simplificado.
 - [src/facades.js](src/facades.js) coloca escaparates, marquesinas, murales y rótulos en sus fachadas. Los toldos inclinados y las proporciones de las letras están adaptados al ángulo del juego. [src/cars.js](src/cars.js) genera los vehículos. Hay 21 en plazas del aparcamiento de Bayer y 18 en posiciones elegidas junto a las aceras.
 - [src/navigation.js](src/navigation.js) usa las mismas huellas para el movimiento, las rutas y la línea de tiro. Los zombis comparten un campo de distancias local. [src/game.js](src/game.js) controla las oleadas, el combate y la progresión. Los personajes son dibujos animados en 2D sobre la ciudad 3D.
+- [src/chapter.js](src/chapter.js) controla el rescate, las armas y el combate de El Corb. [src/crew.js](src/crew.js) define las fichas y los desbloqueos. [src/story.js](src/story.js) contiene el guion.
 
 ## Publicación en GitHub Pages
 
@@ -70,10 +97,10 @@ Cada actualización de `main` ejecuta [el flujo de publicación](.github/workflo
 
 ## Pruebas
 
-`npm test` comprueba la geometría, los recorridos, las colisiones, las mejoras, el impulso y una partida simulada de principio a fin. `npm run check` añade la compilación y pruebas de navegador en escritorio y móvil emulado, incluida la carga del HTML sin red. Usa Chrome o Chromium. Si hace falta, indica el ejecutable con `CHROME_PATH`.
+`npm test` comprueba la geometría, los recorridos, las colisiones, las mejoras, el impulso y el rescate completo con las nueve armas, además del modo Supervivencia. `npm run check` añade la compilación y pruebas de navegador en escritorio y móvil emulado, incluida la carga del HTML sin red. Usa Chrome o Chromium. Si hace falta, indica el ejecutable con `CHROME_PATH`.
 
 ## Créditos
 
 Ciudad, geometría, escaparates y murales de [Brisa](https://github.com/jordicms/gtaksim), de jordicms. Cartografía derivada de [© OpenStreetMap y sus colaboradores](https://www.openstreetmap.org/copyright) bajo ODbL y de la [Dirección General del Catastro, INSPIRE](https://www.catastro.hacienda.gob.es/esp/inspire.asp). Los comercios y festivales son referencias locales. Las situaciones y los personajes son ficticios.
 
-Portada original generada con ImageGen. Música instrumental y efecto del megáfono generados con Sound, editados para el juego. La compilación incluye los avisos de licencia de Three.js, Anton, Bangers, Barlow y Barlow Condensed.
+Portada, retratos y viñetas ilustrados con ImageGen. La historia y los diálogos son ficticios. La viñeta de Robe es una parodia. Música instrumental y efecto del megáfono generados con Sound, editados para el juego. La compilación incluye los avisos de licencia de Three.js, Anton, Bangers, Barlow y Barlow Condensed.

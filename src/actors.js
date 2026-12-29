@@ -1,3 +1,4 @@
+import { crew } from './crew.js'
 // Original inked characters, drawn at multiple poses and cached at sprite resolution.
 // Feet at (0,0). Arm, head, stride and hair have independent animation phases.
 const ink = '#161528',
@@ -13,7 +14,7 @@ function render(kind, phase) {
     roto = kind === 'roto',
     corb = kind === 'corb',
     boss = kind === 'boss'
-  const skin = hero ? '#ffbf82' : fiber ? '#92dfae' : roto ? '#86cba6' : '#b0d98e'
+  const skin = hero || crew[kind] ? '#ffbf82' : fiber ? '#92dfae' : roto ? '#86cba6' : '#b0d98e'
   const shade = hero ? '#db6755' : '#3e9182'
   const shirt = hero || boss ? hair : fiber ? '#ee4863' : roto ? '#f4af25' : corb ? '#499ab1' : '#fb8855'
   const canvas = document.createElement('canvas')
@@ -57,6 +58,114 @@ function render(kind, phase) {
   }
   const moving = phase !== -1
   const step = moving ? Math.sin((phase * Math.PI) / 4) : 0
+  if (crew[kind]) {
+    const face = '#f3aa70',
+      sun = '#ffca90',
+      beard = '#533536',
+      tint = crew[kind].color
+    const striped = kind === 'fede' || kind === 'migue'
+    for (const side of [1, -1]) {
+      c.save()
+      c.translate(side * 8, -29)
+      c.rotate(-side * (0.2 + step * 0.68))
+      path('M-7 0H7L6 21H-6Z', striped ? face : '#354362')
+      path('M-7 12L7 11 8 19Q15 20 14 25L-7 26Z', striped ? ivory : hair)
+      path('M-6 24H13', null, lemon, 2)
+      c.restore()
+    }
+    c.translate(-3, -Math.abs(step) * 4)
+    arm(13, -52, 14, -4 + 8 * step, face)
+    path('M-17 -20L-15 -34L-23 -40L-18 -56Q1 -68 18 -55L23 -43L17 -37L19 -21Z', tint)
+    path('M-15 -37L-9 -29 17 -24 17 -20 -15 -20Z', '#17142560', null)
+    if (striped) {
+      const stripe = kind === 'fede' ? red : ink
+      for (const x of [-10, 2, 14]) path('M' + x + ' -54v31', null, stripe, 6)
+      path('M8 -49L16 -50 15 -42 12 -39 8 -42Z', ivory, ink, 1)
+      path('M11 -47v5', null, stripe, 2)
+    }
+    if (kind === 'tu') {
+      path('M-12 -56L-4 -46 1 -53 8 -46 13 -56', ivory, ink, 2)
+      path('M1 -50V-24', null, ink, 2)
+    }
+    if (kind === 'carlos') path('M4 -49L-5 -36 2 -36 -1 -26 11 -41 4 -40 9 -49Z', lemon, null)
+    if (kind === 'pepe') oval(11, -41, 5, 5, '#ff9126', ivory, 1.3)
+    c.save()
+    c.translate(2, -78 + Math.abs(step))
+    c.rotate(step * 0.04)
+    if (kind === 'javier') oval(0, -5, 32, 28, hair)
+    oval(0, 0, 24, 26, face)
+    path('M-13 9Q-20 -21 7 -23Q29 -17 22 9Q16 25 3 24Z', sun, null)
+    oval(-22, 5, 6, 8, face, ink, 2.4)
+    if (kind !== 'rafa') {
+      if (kind === 'migue' || kind === 'javier') {
+        for (let i = 0; i < 8; i++) {
+          const a = Math.PI * (1 + i / 7)
+          oval(24 * Math.cos(a) - 1, 23 * Math.sin(a) - 3, 7 + (i % 3), 8, hair, ink, 2.2)
+        }
+      }
+      const top = kind === 'david' ? -22 : kind === 'nico' ? -34 : -29
+      path(
+        'M-20 1Q-32 -11 -21 -25L-24 -31 -13 -28Q3 ' +
+          (top - 11) +
+          ' 12 ' +
+          top +
+          'L9 ' +
+          (top - 5) +
+          'Q31 -27 25 -10L19 -15Q8 -13 3 -18Q-1 -11 -12 -10L-16 0Z',
+        kind === 'pepe' ? '#6a422d' : beard,
+      )
+      path('M-16 -23Q-6 -29 5 -25L-1 -24 -8 -19Z', '#b5704a', null)
+    } else path('M-11 -18Q-6 -23 2 -22', null, '#ffe9b8', 3)
+    if (['tu', 'david', 'carlos', 'migue', 'pepe'].includes(kind)) {
+      path(
+        'M-19 1L-10 10Q-2 14 5 10Q17 12 23 5Q21 27 5 27Q-18 25 -19 1Z',
+        kind === 'david' ? '#765449' : beard,
+        ink,
+        1.9,
+      )
+    }
+    if (kind === 'fede' || kind === 'pepe') path('M-4 9Q5 5 16 10L6 10Z', beard, beard, 1)
+    if (kind === 'fede') path('M0 22L5 27 14 22Z', beard, ink, 2)
+    for (const x of [-5, 15]) {
+      oval(x, 1, 6, 6, ivory, null)
+      oval(x + 1.6, 1, 3.8, 5, ink, null)
+      oval(x + 2, 0, 1.2, 1.6, 'white', null)
+      path('M' + (x - 6) + ' -7l11 ' + (x < 0 ? 3 : -3), null, ink, 3.4)
+    }
+    if (kind === 'javier' || kind === 'pepe') {
+      c.save()
+      if (kind === 'pepe') c.translate(0, -25)
+      path('M-18 -6L1 -6 4 -3 8 -4 9 -7 25 -7 22 4Q13 11 9 -1L3 -1Q-2 13 -14 5Z', hair, ink, 2.8)
+      path('M-11 0l6 -4M13 0l5 -4', null, '#8bd0f1', 2)
+      c.restore()
+    }
+    path('M4 5L8 7 11 6', null, '#b55d43', 1.8)
+    path(
+      kind === 'fede' || kind === 'rafa' ? 'M-4 12Q8 14 17 10Q7 28 -4 12Z' : 'M-3 13Q9 15 16 11Q10 20 -3 13Z',
+      ivory,
+      ink,
+      2,
+    )
+    c.restore()
+    arm(-14, -45, 10 + 11 * step, 12, face)
+    c.translate(23, -36 + step * 3)
+    if (kind === 'tu') {
+      path('M-18 -7H11L17 10Q15 17 7 10L3 6H-9L-17 13Q-26 14 -18 -7Z', hair)
+      path('M-14 0H-6M-10 -4V4', null, '#47ffdf', 2.8)
+      oval(5, 1, 2.3, 2.3, pink, null)
+      oval(10, -2, 2.2, 2.2, lemon, null)
+    }
+    if (kind === 'fede') {
+      oval(0, 0, 13, 13, ivory)
+      path('M0 -7L6 -3 4 4 -3 5 -7 -2Z', ink, null)
+      path('M-10 -7L-6 -2M5 -4L10 -8M2 3L6 11', null, ink, 2)
+    }
+    if (kind === 'nico') path('M0 13L9 -28M2 -20L10 -31 14 -17', null, ivory, 4)
+    if (kind === 'pepe') oval(0, 1, 9, 9, '#ff8715')
+    if (kind === 'migue') path('M-10 -5H10V6H-10Z', red)
+    if (kind === 'javier') path('M-9 -9L10 -7 2 12Z', '#f69b25')
+    return canvas
+  }
   for (const side of [1, -1]) {
     c.save()
     c.translate(side * 8, -29)

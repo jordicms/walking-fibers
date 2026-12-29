@@ -345,3 +345,121 @@ export function cafe(index) {
   sign(root, label, point(f, 0, 3.24, 0), f[2], w * 0.95, 1.58, cloth, trim, Math.PI / 2)
   return root
 }
+
+// An open truss instead of a canopy keeps the drum kit visible from above.
+export function concertStage(stage) {
+  const f = [stage.x, stage.z, -Math.PI / 2],
+    group = new T.Group(),
+    t = new Batch()
+  const box = (...args) => beam(t, f, ...args)
+  const steel = '#9aa0b5',
+    gold = '#ffd435',
+    hot = '#ed235f',
+    aqua = '#21e3dc'
+  box(ink, 0, 0, 0, stage.width, 0.96, stage.depth)
+  box('#624878', 0, 0.96, 0, 11.86, 0.09, 3.91)
+  box(hot, 0, 0.21, 2.01, 12, 0.16, 0.04)
+  box(gold, 0, 0.86, 2.01, 12, 0.08, 0.04)
+  box(ink, 0, 1.04, -1.89, 11.7, 4.24, 0.18)
+  for (let i = 0; i < 13; i++) {
+    box(i % 2 ? '#842266' : '#47295e', (i - 6) * 0.88, 1.05, -1.74, 0.88, 3.8, 0.15)
+    if (Math.abs(i - 6) > 4) box(ink, (i - 6) * 0.89, 5.57, 0.07, 0.11, 0.23, 3.93)
+  }
+  sign(group, 'EL CORB', point(f, 0, 3.67, -1.3), f[2], 8.3, 1.54, ink, gold, 0.51)
+  for (const side of [-1, 1]) {
+    for (const d of [-1.77, 1.63]) {
+      for (const delta of [-0.16, 0.16]) box(steel, side * 5.7 + delta, 1, d, 0.083, 4.84, 0.09)
+      for (let j = 0; j < 11; j++) box(ink, side * 5.7, 1 + j * 0.46, d, 0.45, 0.09, 0.13)
+    }
+    for (const delta of [-0.18, 0.18]) box(steel, 0, 5.74 + delta, side * 1.78, 12.2, 0.09, 0.09)
+    for (let i = 0; i < 24; i++) box(ink, i * 0.51 - 5.86, 5.57, side * 1.78, 0.11, 0.4, 0.1)
+    for (let i = 0; i < 6; i++) {
+      const u = side * (i * 0.89 + 0.93),
+        col = [hot, gold, aqua][i % 3]
+      box(ink, u, 5.11, 1.78, 0.59, 0.53, 0.62)
+      box(col, u, 5.14, 2.11, 0.46, 0.41, 0.06)
+      box(col, u, 1.06, 1.65, 0.55, 0.04, 0.48)
+    }
+    for (const u of [3.1, 4.46]) {
+      box(ink, side * u, 1.05, -0.79, 1.2, 1.36, 1.31)
+      box('#4d4960', side * u, 1.16, -0.12, 1.05, 0.99, 0.06)
+      box(gold, side * u, 2.22, -0.12, 1.05, 0.06, 0.06)
+    }
+    for (let i = 0; i < 2; i++) {
+      const u = side * 4.55,
+        y = 1.05 + i * 1.39
+      box(ink, u, y, 0.51, 1.66, 1.38, 1.26)
+      box('#605475', u, y + 0.07, 1.16, 1.48, 1.24, 0.045)
+      for (let j = 0; j < 20; j++) {
+        const pt = (index, r, d) =>
+          point(
+            f,
+            u + Math.cos((index * Math.PI) / 10) * r,
+            y + 0.69 + Math.sin((index * Math.PI) / 10) * r,
+            d,
+          )
+        for (const [r, d, col] of [
+          [0.59, 1.19, ink],
+          [0.48, 1.2, '#463856'],
+          [0.24, 1.21, ink],
+          [0.17, 1.22, hot],
+        ]) {
+          t.tri(col, pt(j, r, d), pt(j + 1, r, d), pt(j, 0, d))
+        }
+      }
+    }
+    box(ink, side * 1.91, 1.05, 1.07, 0.16, 1.58, 0.16)
+    box(steel, side * 1.91, 2.58, 1.07, 0.42, 0.14, 0.18)
+    box(ink, side * 1.91, 2.56, 1.22, 0.22, 0.23, 0.21)
+  }
+  // Tom-toms, brass cymbals and bass drum.
+  const drum = (u, y, d, r, h, col, vertical = false) => {
+    for (let i = 0; i < 16; i++) {
+      const pt = (j, k) => {
+        const a = (j * Math.PI) / 8,
+          x = u + r * Math.cos(a),
+          q = r * Math.sin(a)
+        return vertical ? point(f, x, y + q, d + k) : point(f, x, y + k, d + q)
+      }
+      t.quad(col, pt(i, 0), pt(i + 1, 0), pt(i + 1, h), pt(i, h), i % 4 ? 0.83 : 0.59)
+      t.tri(
+        vertical ? ink : col === gold ? gold : ivory,
+        pt(i, h),
+        pt(i + 1, h),
+        point(f, u, vertical ? y : y + h, vertical ? d + h : d),
+      )
+    }
+  }
+  drum(0, 1.72, -0.58, 0.68, 0.88, hot, true)
+  for (const side of [-1, 1]) {
+    drum(0.61 * side, 1.84, -0.46, 0.47, 0.64, hot)
+    box(steel, side * 1.26, 1.05, -0.74, 0.09, 1.73, 0.09)
+    drum(side * 1.26, 2.78, -0.74, 0.55, 0.09, gold)
+  }
+  sign(group, '★', point(f, 0, 1.71, 0.32), f[2], 0.84, 0.84, null, ivory)
+  sign(group, 'EL CORB  •  EN DIRECTO', point(f, 0, 0.55, 2.22), f[2], 6.9, 0.67, ink, ivory, 0.45)
+  group.add(t.mesh())
+  return group
+}
+
+export function terrace() {
+  const batch = new Batch()
+  for (const [x, z] of [
+    [-912, -238],
+    [-912, -234.5],
+    [-912, -231],
+    [-908, -237],
+  ]) {
+    batch.box(ink, x, 0, z, 0.17, 0.76, 0.17)
+    batch.box('#f5b670', x, 0.76, z, 1.65, 0.13, 1.18)
+    for (const i of [-1, 1]) {
+      batch.box('#236882', x + i * 1.06, 0, z, 0.57, 0.42, 0.61)
+      batch.box(ink, x + i * 1.34, 0.42, z, 0.09, 0.44, 0.61)
+      batch.box('#9b4a1f', x + 0.42 * i, 0.9, z - 0.18, 0.16, 0.34, 0.16)
+      batch.box('#632d22', x + 0.42 * i, 1.24, z - 0.18, 0.08, 0.12, 0.08)
+      batch.box('#ffb932', x + 0.33 * i, 0.9, z + 0.26, 0.19, 0.25, 0.19)
+      batch.box(ivory, x + 0.33 * i, 1.15, z + 0.26, 0.19, 0.045, 0.19)
+    }
+  }
+  return batch.mesh()
+}

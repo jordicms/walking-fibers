@@ -1,6 +1,7 @@
 import * as T from 'three'
 import city from '../data/casco.json' with { type: 'json' }
-import { cafe, loadSigns, monument, paintedWall, streetBuilding } from './facades.js'
+import { stage, footprint } from './locations.js'
+import { concertStage, terrace, cafe, loadSigns, monument, paintedWall, streetBuilding } from './facades.js'
 import { parkedCar } from './cars.js'
 import { church, tree, plazaFurniture } from './geometry.js'
 import { paintTile, tileSize, palms, line } from './paving.js'
@@ -87,6 +88,18 @@ function cityEntries() {
     )
   })
   for (const car of city.cars) entries.push(entry(car.p, 1.58, () => parkedCar(car), true))
+  entries.push(entry(footprint.p, 6.1, () => concertStage(stage), true))
+  entries.push(
+    entry(
+      [
+        [-914, -239],
+        [-906, -230],
+      ],
+      1.5,
+      terrace,
+      true,
+    ),
+  )
   return entries
 }
 
@@ -109,6 +122,7 @@ function inView(obj, stop, w, h) {
     far = Math.min(far, v)
   }
   if (right < -w - 2 || left > w + 2 || near < -h - 4 || far > h + obj.h * 3) return false
+  if (stop.id === 'concierto' && far > 4) return false
   if (obj.decor === 'tree' && stop.id === 'bayer' && near > 3) return false
   return obj.decor || far <= front || far > front + obj.h / Math.tan(stop.tilt)
 }
@@ -328,7 +342,7 @@ export class World {
       }
     }
     if (c) {
-      for (const b of [...city.blocks, ...city.cars]) {
+      for (const b of [...city.blocks, ...city.cars, footprint]) {
         c.beginPath()
         line(c, b.p)
         for (const loop of b.holes ?? []) line(c, loop)
@@ -338,6 +352,16 @@ export class World {
         c.strokeStyle = '#352134'
         c.stroke()
       }
+      c.save()
+      c.translate(stage.x, stage.z)
+      c.rotate(Math.PI / 2)
+      c.fillStyle = '#252238'
+      c.fillRect(-6, -2, 12, 4)
+      c.font = '800 1.65px "Barlow Condensed"'
+      c.textAlign = 'center'
+      c.fillStyle = '#ffdb27'
+      c.fillText('EL CORB', 0, 0.6)
+      c.restore()
       return
     }
 
