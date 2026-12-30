@@ -274,6 +274,45 @@ test('Con las manos quietas solo ataca Carlos, y las demás van hacia donde se a
   }
 })
 
+test('Un destello por ráfaga sigue al proyectil central y avisa del calor antes del bloqueo', () => {
+  for (const hot of [false, true]) {
+    const g = lane('tu', [])
+    g.ranks.fan = 2
+    g.heat = hot ? 0.72 : 0
+    g.step(1 / 60, 0, 0, false, fire)
+    const flashes = g.fx.filter((f) => f.type === 'shot')
+    assert.equal(flashes.length, 1)
+    assert.equal(g.shots.length, 3)
+    assert.equal(flashes[0].a, g.shots[0].a)
+    assert.equal(flashes[0].hot, hot)
+    assert.ok(g.shots.every((b) => b.hot === hot))
+    assert.ok(!g.jammed)
+  }
+})
+
+test('Al chocar contra la pared saltan chispas y la pizza da la vuelta', () => {
+  for (const id of ['tu', 'david', 'nico', 'javier']) {
+    const g = lane(id, [])
+    g.hero.x = -864
+    g.step(1 / 60, 0, 0, false, { ...fire, dir: Math.PI })
+    const dir = g.shots[0].a
+    g.run(0.15, still)
+    const chips = g.fx.filter((f) => f.type === 'chips')
+    if (id === 'javier') {
+      assert.equal(chips.length, 0)
+      assert.ok(g.shots[0].back)
+    } else {
+      assert.equal(g.shots.length, 0)
+      assert.equal(chips.length, 1)
+      assert.equal(chips[0].a, dir)
+      assert.ok(walkable(chips[0].x, chips[0].z))
+    }
+    g.run(0.25, still)
+    assert.equal(g.shots.length, 0)
+    assert.ok(!g.fx.some((f) => f.type === 'chips'))
+  }
+})
+
 test('El mando se quema si no se suelta y vuelve al enfriarse', () => {
   const g = lane('tu', [])
   g.run(6, fire)

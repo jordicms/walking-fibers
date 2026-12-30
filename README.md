@@ -32,7 +32,9 @@ Para ir directo al concierto, abre [El Corb en el Paseo 3D](https://jordicms.git
 | Esquivar | Espacio o botón derecho                   | Botón de la doble flecha   |
 | Girar    | Q y E                                     | Nombre de la calle         |
 
-En **Pausa** se puede pasar a **Apuntado · Asistido**: el juego apunta y ataca, y tú solo te mueves.
+Fíjate en la estela de los disparos para corregir el tiro. Con el mando trucado, el destello y la estela pasan de turquesa a ámbar al llegar al 75 % de calor. Suelta un momento para que se enfríe. Las chispas te avisan cuando el tiro choca con un obstáculo. La línea amarilla del suelo sigue marcando la ruta.
+
+En **Pausa** puedes activar **Apuntado · Asistido** para que el juego apunte y ataque mientras tú te mueves.
 
 ### La peña
 

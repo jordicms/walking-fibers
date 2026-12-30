@@ -18,6 +18,9 @@ const still = matchMedia('(prefers-reduced-motion: reduce)')
 const near = { minFilter: T.NearestFilter, magFilter: T.NearestFilter }
 const float = { type: T.HalfFloatType, depthBuffer: false }
 const clock = { value: 0 }
+const ice = ['#356071', '#5fe0c6', '#fffbe6'],
+  fire = ['#ba4934', '#f5a34a', '#fff0a8'],
+  steel = ['#59668c', '#9caacf', '#c6d3e3']
 
 // All the drawings in one texture. Glowing pixels are stored with an alpha of 80 %.
 class Atlas {
@@ -88,6 +91,7 @@ function crumbs(s) {
 }
 
 class Modern extends Rig {
+  lightLimit = max
   people = []
   bits = []
   waves = []
@@ -175,6 +179,7 @@ class Modern extends Rig {
       geo.setAttribute(name, a)
       this.data[name] = a
     }
+    this.attributes = Object.values(this.data)
     this.troupe = new T.Mesh(geo, this.steps.cast)
     this.troupe.frustumCulled = false
     this.set = new T.Scene().add(this.troupe)
@@ -220,10 +225,6 @@ class Modern extends Rig {
     this.u.tFloor.value?.dispose()
     this.u.tOver.value?.dispose()
   }
-  get lights() {
-    return this.extra.concat(this.nearby).slice(0, max)
-  }
-
   wipe() {
     this.people.length = this.beams.length = 0
     this.floor.clearRect(0, 0, this.cols, this.rows)
@@ -315,7 +316,13 @@ class Modern extends Rig {
       }
     })
     this.geo.instanceCount = this.people.length
-    for (const a of Object.values(d)) a.needsUpdate = true
+    if (!this.geo.instanceCount) return
+    // Keep room for a full crowd, but upload only the instances drawn this frame.
+    for (const a of this.attributes) {
+      a.clearUpdateRanges()
+      a.addUpdateRange(0, this.geo.instanceCount * a.itemSize)
+      a.needsUpdate = true
+    }
   }
 
   // ---- What the blows leave behind. It only looks at the game, never touches it.
@@ -329,6 +336,7 @@ class Modern extends Rig {
     }
     this.time = t
     const quiet = still.matches
+    this.quiet = quiet
     for (const f of g.fx) {
       if (this.felt.has(f)) continue
       this.felt.add(f)
@@ -417,11 +425,13 @@ class Modern extends Rig {
       })
     }
   }
-  // Shards, trails and the small life of the night, on the upper layer.
+  // Shards and the small life of the night, on the upper layer.
   after(g, t) {
     const { px, at } = this.api,
       dt = this.dt,
       e = fat(this.u.metre.value)
+    // The fragments of a single sprite have a common origin in world space.
+    let origin, point
     this.bits = this.bits.filter((b) => {
       if (b.wait > 0) b.wait -= dt
       else {
@@ -439,26 +449,55 @@ class Modern extends Rig {
         }
       }
       if (b.life <= 0) return false
-      const [u, v] = at(b.x, 0, b.z)
+      if (!origin || origin.x !== b.x || origin.z !== b.z) {
+        origin = b
+        point = at(b.x, 0, b.z)
+      }
+      const [u, v] = point
       const s = b.life < 0.2 ? Math.max(1, b.size - 1) : b.size === 1 ? e : b.size
       px(b.ember && b.life < 0.6 ? '#5fe0c6' : b.tone, u + b.u, v + b.v - b.h - s, s, s)
       return true
     })
+    this.night(t, this.api)
+  }
+  // Paint behind the ammunition. A straight shot needs no position history:
+  // its wake grows for 60 ms and has the same length at 30 and 60 fps.
+  trails(g, t, e) {
+    if (this.quiet) return
+    const { at, px } = this.api
     for (const b of [...(g.shots ?? []), ...g.missiles, ...g.discs]) {
-      const y = b.id === 'migue' ? 0 : (b.height ?? 1.1)
+      if (b.id === 'migue' || b.loose) continue
+      const y = b.height ?? 1.05
+      if (b.id === 'tu' || b.id === 'nico' || b.id === 'david') {
+        const tones = b.id === 'nico' ? steel : b.hot || b.id === 'david' ? fire : ice
+        const length = Math.min(1, (t - b.at) / 0.06) * (b.id === 'nico' ? 1.5 : 1.1)
+        const [u, v] = at(b.x, y, b.z)
+        const [tailX, tailY] = at(b.x - Math.cos(b.a) * length, y, b.z - Math.sin(b.a) * length)
+        for (let i = 0; i < 9; i++) {
+          const band = Math.floor(i / 3),
+            s = (1 + band) * e
+          px(
+            tones[band],
+            tailX + ((u - tailX) * i) / 9 - (s >> 1),
+            tailY + ((v - tailY) * i) / 9 - (s >> 1),
+            s,
+            s,
+          )
+        }
+        continue
+      }
+      // Curved paths and rebounds follow the previous positions instead.
       const list = this.tails.get(b) ?? []
       list.push([b.x, y, b.z])
       if (list.length > 9) list.shift()
       this.tails.set(b, list)
-      const tone = { tu: '#5fe0c6', nico: '#c6d3e3', migue: '#ff3b4e' }[b.id] ?? '#f5a34a'
       list.forEach((p, i) => {
         if (i > list.length - 3) return
         const [u, v] = at(...p),
           s = (i > 5 ? 3 : i > 2 ? 2 : 1) * e
-        if (i > 2 || i & 1) px(tone, u - (s >> 1), v - (s >> 1), s, s)
+        if (i > 2 || i & 1) px('#f5a34a', u - (s >> 1), v - (s >> 1), s, s)
       })
     }
-    this.night(t, this.api)
   }
   // Moths around the lamps and fireflies over the ground.
   night(t, { px, at }) {
@@ -524,7 +563,7 @@ class Modern extends Rig {
     const list = this.shown
     u.count.value = list.length
     list.forEach((l, i) => {
-      u.lamp.value[i].set(l.x, l.y, l.z, l.r)
+      u.lamp.value[i].set(l.x, l.y, l.z, 1 / (l.r * l.r))
       u.glow.value[i].set(l.c[0] * l.k, l.c[1] * l.k, l.c[2] * l.k)
     })
     const dot = (x, y, z) => this.dot(world.place(x, y, z))

@@ -92,6 +92,7 @@ export class Rig {
     return this.testProfile ?? this.quality.current
   }
   extra = []
+  lightLimit = max
   lens = [1, 1]
   constructor(world) {
     this.world = world
@@ -183,9 +184,11 @@ export class Rig {
   }
   light(x, y, z, r, c, k = 1) {
     this.extra.push({ x, y, z, r, c, k })
+    this.activeLights = null
   }
   begin(x = this.world.x, z = this.world.z, reach = 34) {
     this.extra.length = 0
+    this.activeLights = null
     if (x === this.lampX && z === this.lampZ && reach === this.lampReach) return
     this.lampX = x
     this.lampZ = z
@@ -199,7 +202,8 @@ export class Rig {
     this.nearby = near.sort((a, b) => a.d - b.d).map(({ l }) => l)
   }
   get lights() {
-    return this.extra.concat(this.nearby).slice(0, max)
+    // The street and every character share the same ordered set of lights.
+    return (this.activeLights ??= this.extra.concat(this.nearby).slice(0, this.lightLimit))
   }
   render(time = 0) {
     const { renderer: r, scene, view } = this.world

@@ -276,6 +276,16 @@ async function run() {
   await phone.tap('#roster')
   await phone.tap('#try')
   await view(phone, 'playing')
+  // The controller has no aiming line. Only its heat bar appears when firing.
+  const markedRows = () =>
+    phone.$eval('#aim', (c) => {
+      const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height)
+      const first = data.findIndex((v, i) => i % 4 === 3 && v)
+      if (first < 0) return 0
+      const last = data.findLastIndex((v, i) => i % 4 === 3 && v)
+      return 1 + Math.floor(last / (4 * c.width)) - Math.floor(first / (4 * c.width))
+    })
+  assert.equal(await markedRows(), 0)
   await phone.tap('#pause')
   await phone.tap('#measure')
   await phone.waitForSelector('#recording')
@@ -283,6 +293,8 @@ async function run() {
   await touch('touchMove', 350, 540)
   await phone.waitForSelector('#sight')
   await phone.waitForFunction(() => parseFloat(document.getElementById('gauge').style.width) > 0)
+  const heat = await markedRows()
+  assert.ok(heat > 0 && heat <= 6)
   await touch('touchEnd')
   await phone.waitForSelector('#sight', { state: 'hidden' })
   // Two touches faster than a hand count as one gesture, and Chrome drops the click.

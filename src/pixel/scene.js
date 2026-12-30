@@ -37,6 +37,7 @@ function open(w) {
   e = fat(metre())
 }
 const at = (x, y, z) => rig.dot(world.place(x, y, z))
+const depth = (p) => at(p.x, 0, p.z)[1]
 // Art pixels in a metre.
 const metre = () => (world.view.zoom * world.lens[0]) / (world.view.right - world.view.left) / rig.block
 const px = (tone, x, y, w = 1, h = 1) => {
@@ -396,7 +397,7 @@ export function drawGame(w, g) {
     if (!seen(d, 1)) continue
     const hop = Math.max(0, 1 - (t - d.at) * 2.4)
     cast.push([
-      d,
+      depth(d),
       () => put((t * 5 + d.x) & 2 ? 'band' : 'band2', d.x, 0.5 + Math.abs(Math.sin(hop * 5)) * hop, d.z),
     ])
   }
@@ -406,7 +407,7 @@ export function drawGame(w, g) {
       d = distance(a, p)
     if (roof && d > 5) continue
     cast.push([
-      a,
+      depth(a),
       () => {
         const shake = a.warning ? ((t * 30) & 1 ? 0.06 : -0.06) : 0
         const facing = right(a.dir)
@@ -423,7 +424,7 @@ export function drawGame(w, g) {
   }
   const blink = t < g.hurtEnd && Math.sin(t * 38) > 0
   cast.push([
-    p,
+    depth(p),
     () => {
       if (rig.actor) for (const f of g.fx) if (f.type === 'trail') ghost(p, f, 1 - (t - f.at) / f.life)
       actor(p.look ?? 'hero', p.x, p.z, {
@@ -439,12 +440,13 @@ export function drawGame(w, g) {
       for (let i = 0; i <= n; i++) px(gold, u - n + i, y + i, 2 * (n - i) + 1, 1)
     },
   ])
-  cast.sort((a, b) => at(a[0].x, 0, a[0].z)[1] - at(b[0].x, 0, b[0].z)[1])
+  cast.sort((a, b) => a[0] - b[0])
   c = w.ctx
   casting = true
   for (const [, paint] of cast) paint()
   casting = false
 
+  rig.trails?.(g, t, e)
   for (const f of g.fx) effect(f, (t - f.at) / f.life, t)
   for (const b of g.shots ?? []) shot(b, t)
   for (const b of g.missiles) put((t * 12 + b.x) & 1 ? 'mug' : 'mug2', b.x, 1.4, b.z, (t * 6) & 1)
@@ -490,7 +492,7 @@ const api = { at: (...p) => at(...p), px: (tone, x, y, w = e, h = e) => px(tone,
 function glows(g, seen) {
   const near = (list, n) => list.filter((a) => seen(a, 2)).slice(0, n)
   for (const b of near([...(g.shots ?? []), ...g.missiles, ...g.discs], 7))
-    rig.light(b.x, 1.3, b.z, 3.6, b.id === 'tu' ? cold : warm, 0.85)
+    rig.light(b.x, 1.3, b.z, 3.6, b.id === 'tu' && !b.hot ? cold : warm, 0.85)
   for (const d of near(g.drops, 7)) rig.light(d.x, 0.6, d.z, 2.3, cold, 0.55)
   for (const f of g.fx)
     if (f.type === 'hit') rig.light(f.x, 1.4, f.z, 3.4, warm, 1.3 * (1 - (g.t - f.at) / f.life))
@@ -528,6 +530,26 @@ function trail(route, t) {
   }
 }
 function effect(f, k, t) {
+  // The controller flashes once per volley, in the actual direction of its first shot.
+  if (f.type === 'shot' && f.a != null && !rig.quiet && k < 0.8) {
+    const [u, v] = at(f.x + Math.cos(f.a) * 1.1, 1.05, f.z + Math.sin(f.a) * 1.1)
+    const r = (k < 0.3 ? 4 : k < 0.55 ? 3 : 2) * e
+    const tone = f.hot ? '#f5a34a' : mint
+    px(tone, u - r, v, r * 2 + e, e)
+    px(tone, u, v - r, e, r * 2 + e)
+    px(f.hot ? gold : milk, u - e, v - e, 3 * e, 3 * e)
+    px(milk, u, v, e, e)
+  }
+  // Three chips fly back towards the street when a wall stops a shot.
+  if (f.type === 'chips' && !rig.quiet) {
+    for (let i = -1; i <= 1; i++) {
+      const a = f.a + i * 0.87,
+        d = k * (i ? 0.73 : 0.48)
+      const [u, v] = at(f.x - Math.cos(a) * d, 1.05 + k * (1.7 + i * 0.55 - 2 * k), f.z - Math.sin(a) * d)
+      const s = k < 0.4 ? e * 2 : e
+      px(k < 0.25 ? milk : i ? gold : '#f5a34a', u, v, s, s)
+    }
+  }
   if (f.type === 'cone') {
     const r = f.reach * (0.25 + 0.75 * k)
     for (let i = 0; i < 4; i++) {
@@ -634,7 +656,7 @@ function street(g, cast, later, seen) {
     disc(free ? mint : gold, rescue.x, rescue.z, 1.98, true)
     ring(free ? mint : gold, rescue.x, rescue.z, 1.98, { dash: 2, turn: t * 0.6 })
     cast.push([
-      rescue,
+      depth(rescue),
       () =>
         actor(g.friend, rescue.x, rescue.z, {
           pose: free ? '' : 'panic',
@@ -658,7 +680,7 @@ function street(g, cast, later, seen) {
   for (const a of g.speakers) {
     if (!seen(a)) continue
     cast.push([
-      a,
+      depth(a),
       () => speaker(a.x, a.z, { broken: a.hp <= 0, white: a.flash > t, t, live: g.phase === 'concert' }),
     ])
   }

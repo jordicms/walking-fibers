@@ -78,8 +78,9 @@ export const furniture = () =>
 export function lightAt(list, x, z) {
   let sum = 0
   for (const l of list) {
-    const d = Math.hypot(l.x - x, l.z - z, (l.y ?? 1) * 0.4) / l.r
-    if (d < 1) sum += l.k * (1 - d * d) ** 2
+    const d2 = (l.x - x) ** 2 + (l.z - z) ** 2 + ((l.y ?? 1) * 0.4) ** 2
+    const r2 = l.r * l.r
+    if (d2 < r2) sum += l.k * (1 - d2 / r2) ** 2
   }
   return sum
 }

@@ -53,14 +53,16 @@ export const arms = {
       rate(g, 0.15)
       g.lastShot = g.t
       g.heat += 0.056 / 1.25 ** g.ranks.tempo
-      const loose = (g.random() - 0.5) * 0.2 * g.heat
-      for (let i = 0; i <= g.ranks.fan; i++) launch(g, 'tu', a.dir + loose + fan(i, 0.13), { end: g.t + 0.5 })
+      const direction = a.dir + (g.random() - 0.5) * 0.2 * g.heat
+      const hot = g.heat >= 0.75
+      for (let i = 0; i <= g.ranks.fan; i++)
+        launch(g, 'tu', direction + fan(i, 0.13), { end: g.t + 0.5, hot })
       if (g.heat >= 1) {
         g.heat = 1
         g.jammed = true
         g.notice('¡Mando quemado!', 1)
       }
-      g.effect('shot', g.hero, 0.1)
+      g.effect('shot', g.hero, 0.1, { a: direction, hot })
     },
   },
   // There is a single ball. Kick it, and go and get it.
@@ -263,13 +265,17 @@ export function fly(g, b, dt) {
     b.a = angle(b, p)
   }
   const dest = advance(b, b.a, (pizza ? 19 : 25) * dt)
-  if (pizza && !b.back && (g.t - b.at > 0.5 || !clear(b, dest))) {
+  // On its way home the pizza flies over the tables, or it would never arrive.
+  const blocked = !b.back && !clear(b, dest)
+  if (pizza && !b.back && (g.t - b.at > 0.5 || blocked)) {
     b.back = true
     b.seen.clear()
     return true
   }
-  // On its way home it flies over the tables, or it would never arrive.
-  if (!clear(b, dest) && !b.back) return false
+  if (blocked) {
+    g.effect('chips', b, 0.18, { a: b.a })
+    return false
+  }
   Object.assign(b, dest)
   const m = closest(b, g.targets, pizza ? 1.3 : 0.92, b.seen)
   if (!m) return true

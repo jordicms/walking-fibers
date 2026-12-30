@@ -13,6 +13,7 @@ const tools = `
   vec3 lin(vec3 c) { return pow(max(c, 0.), vec3(2.2)); }
   vec3 dev(vec3 c) { return pow(clamp(c, 0., 1.), vec3(1. / 2.2)); }`
 const lamps = `
+  // xyz in metres, w is the inverse squared radius.
   uniform vec4 lamp[${max}];
   uniform vec3 glow[${max}];
   uniform int count;
@@ -28,7 +29,7 @@ export const city = `
   uniform mat4 inverseView, viewProjection;
   ${lamps}
   ${tools}
-  vec3 spot(vec2 p) { vec4 w = inverseView * vec4(p * 2. - 1., texture2D(tDepth, p).r * 2. - 1., 1.); return w.xyz / w.w; }
+  vec3 spot(vec2 p, float depth) { vec4 w = inverseView * vec4(p * 2. - 1., depth * 2. - 1., 1.); return w.xyz / w.w; }
   vec3 sky(vec2 cell) {
     float h = v.y;
     vec3 col = mix(vec3(.96, .38, .42), vec3(.44, .13, .45), smoothstep(.40, .60, h));
@@ -66,7 +67,10 @@ export const city = `
     float z = texture2D(tDepth, v).r;
     if (z > .999) { gl_FragColor = vec4(lin(sky(cell)) * 1.1, 0.); return; }
     vec3 raw = texture2D(tColor, v).rgb, glowing = max(raw - 1., 0.), base = min(raw, 1.);
-    vec3 p = spot(v), n = normalize(cross(spot(v + vec2(texel.x, 0.)) - p, spot(v + vec2(0., texel.y)) - p) + 1e-6);
+    // Share depth samples between the surface normal and the inked edges.
+    vec2 above = v + vec2(0., texel.y), next = v + vec2(texel.x, 0.);
+    float up = texture2D(tDepth, above).r, right = texture2D(tDepth, next).r;
+    vec3 p = spot(v, z), n = normalize(cross(spot(next, right) - p, spot(above, up) - p) + 1e-6);
     bool low = p.y < .30 && n.y > .75;
     float shade = low ? texture2D(tShade, v).r : 0.;
     // Nothing here moves by itself: the street has to stay still behind the fight. The shadows are painted on the ground.
@@ -75,13 +79,15 @@ export const city = `
     for (int i = 0; i < ${max}; i++) {
       if (i >= count) break;
       vec3 d = lamp[i].xyz - p;
-      float far = length(d), k = far / lamp[i].w;
       // Lit air between the lens and the street, around each bulb.
-      float front = dot(d, eye);
-      if (front > -.5 && lamp[i].y > 2.6) haze += glow[i] * exp(-length(d - eye * front) * 1.55) * .34;
+      if (lamp[i].y > 2.6) {
+        float front = dot(d, eye);
+        if (front > -.5) haze += glow[i] * exp(-length(d - eye * front) * 1.55) * .34;
+      }
+      float k = dot(d, d) * lamp[i].w;
       if (k > 1.) continue;
-      k = 1. - k * k; k *= k;
-      lit += glow[i] * k * (.45 + .55 * max(dot(n, d / far), 0.));
+      k = 1. - k; k *= k;
+      lit += glow[i] * k * (.45 + .55 * max(dot(n, normalize(d)), 0.));
     }
     lit *= 1. - shade * .72;
     lit /= 1. + max(lum(lit) - .55, 0.) * .55;
@@ -96,8 +102,7 @@ export const city = `
       if (pool > .655 && pool < .672) lit += vec3(.10, .13, .22);
     }
     vec3 col = dev(base * lit * 1.62 + glowing);
-    float up = texture2D(tDepth, v + vec2(0., texel.y)).r, down = texture2D(tDepth, v - vec2(0., texel.y)).r;
-    float left = texture2D(tDepth, v - vec2(texel.x, 0.)).r, right = texture2D(tDepth, v + vec2(texel.x, 0.)).r;
+    float down = texture2D(tDepth, v - vec2(0., texel.y)).r, left = texture2D(tDepth, v - vec2(texel.x, 0.)).r;
     if ((z - min(min(up, down), min(left, right))) * 219.9 > 1.1) col *= .5;
     else if ((up - z) * 219.9 > 1.6) col = min(col * 1.34 + .045, 1.);
     // Half way to the inks of the original console: their colours, without the dots that it needed to mix them.
@@ -197,9 +202,9 @@ export const cast = {
       else if (vState.z > .5) lit = mix(vec3(.62, .42, .62), vec3(1.12, .92, .74), smoothstep(-.6, .9, -across + (1. - px.y) * .5));
       else for (int i = 0; i < ${max}; i++) {
         if (i >= count) break;
-        vec3 d = lamp[i].xyz - p; float k = length(d) / lamp[i].w;
+        vec3 d = lamp[i].xyz - p; float k = dot(d, d) * lamp[i].w;
         if (k > 1.) continue;
-        k = 1. - k * k;
+        k = 1. - k;
         lit += glow[i] * k * k * (.35 + .75 * max(dot(n, normalize(d)), 0.)) * .92;
       }
       vec3 col = base * min(lit, 1.9) * vState.w;

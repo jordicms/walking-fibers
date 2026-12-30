@@ -1,7 +1,5 @@
 import { sin, worldVector } from './world.js'
 import { closest, landing, pieces, shout } from './weapons.js'
-import { distance } from './game.js'
-import { walkable } from './navigation.js'
 
 // The hands of the player, and the marks on the street that show where the blow will land.
 // It is the same drawing for every look, in dots of the size of its pixel.
@@ -14,6 +12,7 @@ const white = '#fff6dc',
 const tau = Math.PI * 2
 
 export class Aim {
+  dirty = false
   mouse = null
   stick = null
   held = false
@@ -89,6 +88,7 @@ export class Aim {
     this.fat = world.rig.fine > 1.3 ? 2 : 1
   }
   dot(x, y, tone, size = 1) {
+    this.dirty = true
     const { ctx: c } = this,
       u = (x + this.left) * this.ratio,
       v = (y + this.top) * this.ratio
@@ -109,16 +109,6 @@ export class Aim {
     c.stroke()
     c.fill()
   }
-  line(world, p, dir, reach, tone, from = 1.4) {
-    const x = Math.cos(dir),
-      z = Math.sin(dir)
-    let r = 0
-    // Up to the wall, not beyond.
-    while (r < reach && walkable(p.x + x * r, p.z + z * r)) r += 0.4
-    for (let d = from; d <= Math.min(r, reach); d += 1.15)
-      this.dot(...this.at(world, p.x + x * d, p.z + z * d, chest), tone, 1)
-    return r
-  }
   arc(world, p, r, tone, { from = 0, to = tau, turn = 0, step = 0.85, height = 0, size = 0 } = {}) {
     const n = Math.max(6, Math.round(((to - from) * r) / step))
     for (let i = 0; i < n + (to - from < tau ? 1 : 0); i++) {
@@ -127,6 +117,7 @@ export class Aim {
     }
   }
   bar(world, p, { value, hot }) {
+    this.dirty = true
     const [x, y] = this.at(world, p.x, p.z),
       { ctx: c, ratio: k } = this
     const n = (this.block ? 22 * this.fat : 46 * k) | 0,
@@ -140,7 +131,9 @@ export class Aim {
     c.fillRect(u, v, Math.round(n * value), h)
   }
   clear() {
+    if (!this.dirty) return
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height)
+    this.dirty = false
   }
   draw(world, g, auto) {
     this.fit(world)
@@ -152,45 +145,20 @@ export class Aim {
       dir = g.aim?.dir ?? p.dir,
       tone = hold ? gold : white
     c.globalAlpha = hold ? 1 : 0.62
-    if (auto) {
-      // The game aims. Only what cannot be guessed is drawn.
-    } else if (!id) {
+    // Show the area covered by a blast. Projectiles show their own direction in flight.
+    if (!auto && !id) {
       const arc = ((32 + g.ranks.fan * 12) * Math.PI) / 180
       this.arc(world, p, 9 + 2 * g.ranks.fan, tone, { from: dir - arc, to: dir + arc })
-    } else if (id === 'rafa') {
+    } else if (!auto && id === 'rafa') {
       const { reach, arc } = shout(g),
         mark = g.charge === 1 ? red : tone
       for (const a of g.ranks.fan ? [dir, dir + Math.PI] : [dir]) {
-        for (const s of [-arc, arc]) this.line(world, p, a + s, reach, mark, 1.6)
         this.arc(world, p, reach, mark, { from: a - arc, to: a + arc, height: chest, size: 1 })
       }
-    } else if (id === 'pepe') {
+    } else if (!auto && id === 'pepe') {
       const spot = landing(g, { dir, reach: g.aim?.reach ?? 6 })
-      const d = distance(p, spot)
-      for (let i = 1; i < 9; i++) {
-        const f = i / 9
-        this.dot(
-          ...this.at(
-            world,
-            p.x + (spot.x - p.x) * f,
-            p.z + (spot.z - p.z) * f,
-            1 + Math.sin(f * Math.PI) * Math.min(4.4, d * 0.5),
-          ),
-          tone,
-          0,
-        )
-      }
       this.arc(world, spot, 3 + g.ranks.fan * 0.25, tone, { turn: g.t * 0.6, size: 1 })
-    } else if (id === 'tu') this.line(world, p, dir, 12, g.jammed ? red : tone)
-    else if (id === 'nico') this.line(world, p, dir, 15, tone)
-    else if (id === 'javier') {
-      const r = this.line(world, p, dir, 9.5, tone)
-      if (r >= 9.5)
-        this.arc(world, { x: p.x + Math.cos(dir) * 9.5, z: p.z + Math.sin(dir) * 9.5 }, 0.8, tone, {
-          step: 0.6,
-        })
-    } else if (id === 'david') this.line(world, p, dir, 7, tone)
-    else if (id === 'fede' && !g.shots.length) this.line(world, p, dir, 12, tone)
+    }
     c.globalAlpha = 1
     if (id === 'carlos') this.arc(world, p, 6.5, mint, { turn: g.t * 0.3, step: 1.5 })
     if (id === 'migue') {
@@ -198,19 +166,8 @@ export class Aim {
       if (g.shots.length < pieces(g)) this.arc(world, spot, 0.7, tone, { step: 0.7 })
       for (const b of g.shots) this.arc(world, b, 1.5, b.lit ? red : mint, { step: 1.2, turn: g.t })
     }
-    // Where he will come out of the dash, cutting.
-    if (id === 'david' && g.nextDash <= g.t) {
-      const a = p.moving ? g.walk : p.dir
-      for (const s of [-0.9, 0.9])
-        this.line(world, { x: p.x - Math.sin(a) * s, z: p.z + Math.cos(a) * s }, a, 5, mint, 1)
-    }
-    // The ball on the ground, and which way it is.
     const ball = id === 'fede' && g.shots.find((b) => b.loose)
-    if (ball) {
-      this.arc(world, ball, 1.9, mint, { turn: g.t * 2, size: 1 })
-      const d = distance(p, ball)
-      if (d > 3) this.line(world, p, Math.atan2(ball.z - p.z, ball.x - p.x), Math.min(3.4, d), mint, 1.5)
-    }
+    if (ball) this.arc(world, ball, 1.9, mint, { turn: g.t * 2, size: 1 })
     // Resting, the bar under the feet has nothing to say.
     const { gauge } = g,
       rest = ['tu', 'rafa', 'fede'].includes(id) ? 0 : 1
